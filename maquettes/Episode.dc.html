@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>300% Plaisir — Bonus #3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#FFFFFF}
+a{color:#14131A}a:hover{color:#2447D6}
+</style>
+</helmet>
+<div style="min-height:1240px;box-sizing:border-box;display:flex;flex-direction:column">
+  <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid #14131A">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="background:#FFD23F;color:#14131A;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid #14131A">300%</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
+    </div>
+    <nav style="display:flex;flex-wrap:wrap;gap:28px;font-weight:500;font-size:16px">
+      <a href="Main.dc.html">Recommandations</a>
+      <a href="Episodes.dc.html" style="font-weight:600">Épisodes</a>
+      <a href="Personne.dc.html">Les trois</a>
+      <a href="Main.dc.html">À propos</a>
+    </nav>
+  </header>
+
+  <section style="padding:40px 48px 8px;display:flex;flex-direction:column;gap:14px;max-width:1000px">
+    <a href="Episodes.dc.html" style="font-size:15px;font-weight:500">← Tous les épisodes</a>
+    <div style="font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#3B3A45">Mini-zode · 9 février 2026 · environ 16 min</div>
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:48px;line-height:1.08">300% Bonus #3 : Cozy with Fantasy, Age of Love et Alice Zeniter</h1>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">
+      <a href="Episode.dc.html" style="font-weight:600;font-size:16px;padding:12px 22px;background:#14131A;color:#FFFFFF;text-decoration:none;border:2px solid #14131A">Écouter l'épisode</a>
+      <a href="Episode.dc.html" style="font-weight:600;font-size:16px;padding:12px 22px;border:2px solid #14131A;text-decoration:none">Épisode suivant : Bonus #4 →</a>
+    </div>
+  </section>
+
+  <section style="padding:32px 48px 8px;display:flex;flex-direction:column;gap:12px;max-width:1184px">
+    <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Qui parle quand</h2>
+    <div role="img" aria-label="Chronologie : intro, Clément de 0:51 à 4:22, Etienne de 4:22 à 12:02, Camille de 12:02 à 16:21" style="display:flex;height:44px;border:2px solid #14131A">
+      <div style="flex:5;background:#E4E2EA"></div>
+      <div style="flex:21;background:#0B7A5B"></div>
+      <div style="flex:45;background:#2447D6"></div>
+      <div style="flex:25.5;background:#B3125B"></div>
+      <div style="flex:3.5;background:#E4E2EA"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;font-size:14px;color:#3B3A45">
+      <span><b style="color:#0B7A5B">Clément</b> 0:51 – 4:22</span>
+      <span><b style="color:#2447D6">Etienne</b> 4:22 – 12:02</span>
+      <span><b style="color:#B3125B">Camille</b> 12:02 – 16:21</span>
+      <span>Intro et pub : en gris</span>
+    </div>
+  </section>
+
+  <section style="padding:24px 48px 56px;display:flex;flex-direction:column;gap:24px;max-width:1184px">
+    <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Les 3 recommandations</h2>
+    <sc-for list="{{recos}}" as="r" hint-placeholder-count="3">
+      <article style="display:flex;flex-wrap:wrap;gap:20px 32px;border:2px solid #14131A;border-left:12px solid {{r.couleur}};padding:24px">
+        <div style="flex:0 0 150px;display:flex;flex-direction:column;gap:6px">
+          <span style="font-size:18px;font-weight:700;color:{{r.couleur}}">{{r.qui}}</span>
+          <a href="https://shows.acast.com/300-plaisir/episodes/GUID" target="_blank" rel="noopener" title="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" aria-label="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" style="align-self:flex-start;margin:2px 0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;background:#14131A;color:#FFFFFF;text-decoration:none;border:2px solid #14131A">▶ {{r.temps}}</a>
+          <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px;align-self:flex-start">{{r.type}}</span>
+        </div>
+        <div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:10px">
+          <h3 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;line-height:1.15">{{r.titre}}</h3>
+          <div style="font-size:15px;color:#3B3A45">{{r.meta}}</div>
+          <p style="margin:0;font-size:17px;line-height:1.55">{{r.resume}}</p>
+          <p style="margin:0;font-size:16px;line-height:1.5;padding-left:14px;border-left:3px solid #C9C7D1;color:#3B3A45">« {{r.citation}} »</p>
+        </div>
+      </article>
+    </sc-for>
+  </section>
+
+  <footer style="margin-top:auto;padding:28px 48px;border-top:2px solid #14131A;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:#3B3A45;line-height:1.5">
+    <span>Résumés écrits par nos soins. Citations de 25 mots maximum. Aucune transcription n'est publiée.</span>
+    <span>Données sur les films et séries : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { recos: [
+      { qui: 'Clément', couleur: '#0B7A5B', temps: '1:00', type: 'Série', titre: 'A Knight of the Seven Kingdoms', meta: '2026 · dans l’univers de Game of Thrones',
+        resume: 'Une série d’heroic fantasy en épisodes de 30 minutes, centrée sur un seul chevalier errant. Clément l’a découverte avec Camille et a voulu en parler après le troisième épisode.',
+        citation: "c'est presque de la cosy fantasy" },
+      { qui: 'Etienne', couleur: '#2447D6', temps: '9:01', type: 'Musique', titre: 'Age of Love', meta: 'Bruno Sanchioni & Pino d’Angiò · 1990',
+        resume: 'Un détour par la new beat belge : l’histoire d’un morceau devenu, grâce à un remix de 1992, l’un des classiques de la musique électronique.',
+        citation: "ça n'a plus d'intérêt de décrire un truc que je peux simplement vous faire écouter" },
+      { qui: 'Camille', couleur: '#B3125B', temps: '12:32', type: 'Livre', titre: 'Je suis une fille sans histoire', meta: 'Alice Zeniter · 2021 · L’Arche',
+        resume: 'Un essai sur la manière de raconter les histoires : l’autrice questionne le « voyage du héros » et remet les cueilleuses au centre du récit.',
+        citation: 'Je vous conseille ce livre d’Alice Zeniter.' }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

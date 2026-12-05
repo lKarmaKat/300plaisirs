@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>300% Plaisir — Les épisodes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#FFFFFF}
+a{color:#14131A}a:hover{color:#2447D6}
+</style>
+</helmet>
+<div style="min-height:1500px;box-sizing:border-box;display:flex;flex-direction:column">
+  <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid #14131A">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="background:#FFD23F;color:#14131A;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid #14131A">300%</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
+    </div>
+    <nav style="display:flex;flex-wrap:wrap;gap:28px;font-weight:500;font-size:16px">
+      <a href="Main.dc.html">Recommandations</a>
+      <a href="Episodes.dc.html" style="font-weight:600">Épisodes</a>
+      <a href="Personne.dc.html">Les trois</a>
+      <a href="Main.dc.html">À propos</a>
+    </nav>
+  </header>
+
+  <section style="padding:48px 48px 16px;display:flex;flex-direction:column;gap:14px;max-width:960px">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:52px;line-height:1.05">Les épisodes</h1>
+    <p style="margin:0;font-size:19px;line-height:1.5;color:#3B3A45">46 mini-zodes, du plus récent au plus ancien. Cliquez sur un épisode pour voir qui a recommandé quoi, et à quel moment.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px">
+      <label for="qe" style="position:absolute;left:-9999px">Rechercher un épisode</label>
+      <input id="qe" type="text" placeholder="Rechercher un épisode ou une œuvre…" style="flex:1 1 360px;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border:2px solid #14131A;background:#FFFFFF;color:#14131A">
+    </div>
+  </section>
+
+  <section style="padding:16px 48px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Avec une recommandation de</span>
+    <sc-for list="{{personnes}}" as="p" hint-placeholder-count="4">
+      <button type="button" onClick="{{ p.choisir }}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid {{p.bord}};background:{{p.fond}};color:{{p.texte}};cursor:pointer">{{p.nom}}</button>
+    </sc-for>
+  </section>
+
+  <section style="padding:16px 48px 24px;display:flex;flex-direction:column;gap:18px">
+    <sc-for list="{{episodes}}" as="e" hint-placeholder-count="6">
+      <sc-if value="{{ e.visible }}" hint-placeholder-val="{{ true }}">
+        <a href="Episode.dc.html" style="display:flex;flex-wrap:wrap;gap:16px 28px;border:2px solid #14131A;padding:22px 24px;text-decoration:none;color:#14131A;background:#FFFFFF">
+          <div style="flex:0 0 120px;display:flex;flex-direction:column;gap:4px">
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;line-height:1">#{{e.num}}</span>
+            <span style="font-size:13px;color:#3B3A45">{{e.date}}</span>
+            <span style="font-size:13px;color:#3B3A45">environ {{e.dur}} min</span>
+          </div>
+          <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px">
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;line-height:1.2">{{e.titre}}</span>
+            <span style="font-size:15px;line-height:1.5;color:#3B3A45">{{e.titres}}</span>
+          </div>
+          <div style="flex:0 0 210px;display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+            <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px">{{e.n}} recommandations</span>
+            <sc-for list="{{e.personnes}}" as="q" hint-placeholder-count="3">
+              <span style="font-size:15px;font-weight:600;color:{{q.couleur}}">{{q.nom}} · {{q.n}}</span>
+            </sc-for>
+          </div>
+        </a>
+      </sc-if>
+    </sc-for>
+    <nav aria-label="Pagination" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding-top:8px">
+      <span style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;background:#14131A;color:#FFFFFF;font-weight:600">1</span>
+      <a href="Episodes.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">2</a>
+      <a href="Episodes.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">3</a>
+      <a href="Episodes.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">4</a>
+      <a href="Episodes.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none;font-weight:600">Suivant →</a>
+    </nav>
+    <div style="text-align:center;font-size:13px;color:#3B3A45">12 épisodes par page</div>
+  </section>
+
+  <footer style="margin-top:auto;padding:28px 48px;border-top:2px solid #14131A;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:#3B3A45;line-height:1.5">
+    <span>Résumés écrits par nos soins. Citations de 25 mots maximum. Aucune transcription n'est publiée.</span>
+    <span>Données sur les films et séries : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { qui: 'Tous' }; }
+  renderVals() {
+    const couleurs = { Etienne: '#2447D6', Camille: '#B3125B', 'Clément': '#0B7A5B' };
+    const data = [{"num": "42", "titre": "Festins, Di Meo & Motz", "date": "30 novembre 2026", "dur": 16, "n": 9, "pers": {"Camille": 2, "Clément": 1, "Etienne": 6}, "tit": ["Festin by Sarah", "Poulet de Feu", "Gasolina Grill"]}, {"num": "41", "titre": "Mascarade, Lovecraft & impro", "date": "23 novembre 2026", "dur": 15, "n": 4, "pers": {"Etienne": 3, "Clément": 1}, "tit": ["Mascarade", "Goutanabé", "Jason Brokers"]}, {"num": "40", "titre": "Shyamalan, parmesan & vraie vie", "date": "16 novembre 2026", "dur": 16, "n": 3, "pers": {"Clément": 1, "Etienne": 1, "Camille": 1}, "tit": ["Parmesan", "La Vraie Vie", "chaîne YouTube de Night Shyamalan"]}, {"num": "39", "titre": "films, concours & spectacle", "date": "9 novembre 2026", "dur": 18, "n": 4, "pers": {"Clément": 1, "Camille": 1, "Etienne": 2}, "tit": ["Feu Rouge", "Liger", "La nuit, je mens"]}, {"num": "38", "titre": "Kanto Tactics, Projo & SNL", "date": "26 octobre 2026", "dur": 20, "n": 7, "pers": {"Clément": 1, "Camille": 2, "Etienne": 4}, "tit": ["Kanto Tactics", "Ambroise Carminati", "Saturday Night Live"]}, {"num": "38", "titre": "Fous, Homère & Mix", "date": "19 octobre 2026", "dur": 17, "n": 8, "pers": {"Clément": 1, "Camille": 4, "Etienne": 3}, "tit": ["Torchon de Léa Bory", "Aline", "Les goûts et les couleurs"]}, {"num": "37", "titre": "Série, BD & télé", "date": "12 octobre 2026", "dur": 20, "n": 8, "pers": {"Clément": 7, "Etienne": 1}, "tit": ["le film", "Cauchemars en cuisine", "Six Day to Air"]}, {"num": "36", "titre": "Film, Histoires & Métal", "date": "5 octobre 2026", "dur": 21, "n": 7, "pers": {"Etienne": 2, "Camille": 1, "Clément": 4}, "tit": ["Kunitoraya", "The Deer Hunter", "La Maison des Histoires"]}, {"num": "35", "titre": "Céline, Akira & Rodage", "date": "28 septembre 2026", "dur": 24, "n": 5, "pers": {"Camille": 1, "Etienne": 4}, "tit": ["Miracle Mile", "They Live", "Movies in Paris"]}];
+    const choix = this.state.qui;
+    const episodes = data.map((e) => ({ ...e, titres: e.tit.join(' · '),
+      personnes: Object.keys(e.pers).map((nom) => ({ nom, n: e.pers[nom], couleur: couleurs[nom] })),
+      visible: choix === 'Tous' || e.pers[choix] > 0 }));
+    const personnes = ['Tous', 'Etienne', 'Camille', 'Clément'].map((nom) => {
+      const actif = nom === choix;
+      const c = nom === 'Tous' ? '#14131A' : couleurs[nom];
+      return { nom, bord: c, fond: actif ? c : '#FFFFFF', texte: actif ? '#FFFFFF' : c, choisir: () => this.setState({ qui: nom }) };
+    });
+    return { episodes, personnes };
+  }
+}
+</script>
+</body>
+</html>

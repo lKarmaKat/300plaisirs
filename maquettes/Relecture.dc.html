@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>300% Plaisir — Relecture</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#F6F5F9}
+a{color:#14131A}a:hover{color:#2447D6}
+</style>
+</helmet>
+<div style="min-height:1180px;box-sizing:border-box;display:flex;flex-direction:column">
+  <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px 48px;background:#14131A;color:#FFFFFF">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="background:#FFD23F;color:#14131A;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;padding:3px 9px">300%</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px">Outil de relecture</span>
+      <span style="font-size:13px;font-weight:600;padding:3px 10px;border:1px solid #FFFFFF">Privé · visible par toi seul</span>
+    </div>
+    <span style="font-size:15px">{{progression}}</span>
+  </header>
+
+  <div style="display:flex;flex-wrap:wrap;gap:32px;padding:32px 48px;align-items:flex-start">
+    <aside style="flex:0 0 280px;display:flex;flex-direction:column;gap:20px">
+      <div style="background:#FFFFFF;border:2px solid #14131A;padding:20px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:44px;line-height:1">74</div>
+        <div style="font-size:15px;color:#3B3A45">recommandations à relire, sur 244</div>
+        <div style="height:10px;background:#E4E2EA"><div style="width:70%;height:10px;background:#0B7A5B"></div></div>
+        <div style="font-size:13px;color:#3B3A45">170 déjà jugées sûres par les contrôles automatiques</div>
+      </div>
+      <div style="background:#FFFFFF;border:2px solid #14131A;padding:20px;display:flex;flex-direction:column;gap:8px;font-size:15px">
+        <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:18px">Filtrer</div>
+        <span style="padding:8px 10px;background:#14131A;color:#FFFFFF;font-weight:600">À relire (74)</span>
+        <span style="padding:8px 10px">Titres ambigus ou inconnus (31)</span>
+        <span style="padding:8px 10px">Avis négatifs (12)</span>
+        <span style="padding:8px 10px">Oublis probables (14)</span>
+        <span style="padding:8px 10px">Découpage douteux (32 épisodes)</span>
+      </div>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#3B3A45">Chaque extrait joue 10 s avant et 20 s après l'instant où le titre est dit, depuis l'audio téléchargé chez toi. Chaque décision est enregistrée dans le fichier d'alias et s'applique à tous les épisodes, y compris ceux qu'on ajoutera plus tard.</p>
+    </aside>
+
+    <main style="flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:20px">
+      <sc-for list="{{cas}}" as="c" hint-placeholder-count="5">
+        <article style="background:#FFFFFF;border:2px solid #14131A;border-left:10px solid {{c.bande}};padding:22px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px">
+            <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:3px 8px">{{c.motif}}</span>
+            <span style="font-size:14px;color:#3B3A45">{{c.lieu}}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px">
+            <span style="font-size:15px;color:#3B3A45">Entendu :</span>
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;text-decoration:{{c.barre}}">{{c.brut}}</span>
+            <span style="font-size:20px">→</span>
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;color:#0B7A5B">{{c.propose}}</span>
+          </div>
+          <p style="margin:0;font-size:16px;line-height:1.5;padding-left:14px;border-left:3px solid #C9C7D1;color:#3B3A45">« {{c.citation}} »</p>
+          <div style="font-size:14px;color:#3B3A45">{{c.detail}}</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#F6F5F9;border:2px solid #14131A;padding:8px 12px">
+            <button type="button" aria-label="Écouter l'extrait" style="font:inherit;font-weight:700;font-size:15px;min-height:44px;min-width:44px;padding:0 16px;background:#14131A;color:#FFFFFF;border:2px solid #14131A;cursor:pointer">▶ Écouter l'extrait</button>
+            <div style="flex:1 1 160px;min-width:120px;height:8px;background:#E4E2EA"><div style="width:33%;height:8px;background:#2447D6"></div></div>
+            <span style="font-size:13px;color:#3B3A45">{{c.fenetre}} · fichier local</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <button type="button" onClick="{{ c.valider }}" style="font:inherit;font-weight:600;font-size:15px;padding:10px 18px;min-height:44px;background:#0B7A5B;color:#FFFFFF;border:2px solid #0B7A5B;cursor:pointer">{{c.libelleOk}}</button>
+            <button type="button" onClick="{{ c.ecarter }}" style="font:inherit;font-weight:600;font-size:15px;padding:10px 18px;min-height:44px;background:#FFFFFF;color:#14131A;border:2px solid #14131A;cursor:pointer">Écarter</button>
+            <button type="button" style="font:inherit;font-weight:600;font-size:15px;padding:10px 18px;min-height:44px;background:#FFFFFF;color:#14131A;border:2px solid #C9C7D1;cursor:pointer">Corriger à la main…</button>
+            <span style="margin-left:auto;font-size:15px;font-weight:600;color:{{c.couleurEtat}}">{{c.etat}}</span>
+          </div>
+        </article>
+      </sc-for>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { choix: {} }; }
+  renderVals() {
+    const base = [
+      { id: 1, motif: 'Titre corrigé par TMDB', brut: 'Night of the Seven Kingdoms', propose: 'A Knight of the Seven Kingdoms (2026)', citation: "c'est presque de la cosy fantasy", detail: 'Clément · série · Bonus #3 · à 1:00 · ressemblance 94 %', lieu: 'Bonus #3', libelleOk: 'Valider la correction', bande: '#FFD23F' },
+      { id: 2, motif: 'Plusieurs œuvres portent ce titre', brut: 'Aline', propose: 'Aline (2021), de Valérie Lemercier', citation: "j'adore qu'il existe en fait", detail: 'Camille · film · Bonus #38 · 3 candidats : 2009, 2019, 2021. Le réalisateur cité oriente vers 2021.', lieu: 'Bonus #38', libelleOk: 'Choisir 2021', bande: '#FFD23F' },
+      { id: 3, motif: 'Avis négatif', brut: 'Les Fous du Bus', propose: 'Les Fous du bus (série, 2026)', citation: "C'est nul, je n'ai jamais vu un programme aussi lamentable.", detail: 'Clément · à 1:29 · à garder comme flop, pas comme recommandation', lieu: 'Bonus #38', libelleOk: 'Classer en flop', bande: '#B3125B' },
+      { id: 4, motif: 'Ce n’est sans doute pas un titre', brut: 'blend', propose: 'aucune correspondance', citation: 'extrait de la maquette', detail: 'Etienne · musique · Bonus #4 · confiance 1,0 à tort : le mot est tiré de la phrase', lieu: 'Bonus #4', libelleOk: 'Garder tel quel', bande: '#14131A', barre: 'line-through' },
+      { id: 5, motif: 'Oubli probable', brut: 'Un film conseillé par Camille', propose: 'titre à retrouver à l’écoute', citation: 'Et là, j’ai adoré. Donc, je vous le conseille.', detail: 'Camille · Bonus #23 · à 19:29 · aucune recommandation extraite à cet endroit', lieu: 'Bonus #23', libelleOk: 'Ajouter à la main', bande: '#2447D6' }
+    ];
+    const choix = this.state.choix;
+    const faits = Object.keys(choix).length;
+    const cas = base.map((b) => {
+      const c = choix[b.id];
+      return { ...b, fenetre: {1: "0:50 → 1:20", 2: "3:00 → 3:30", 3: "1:19 → 1:49", 4: "2:10 → 2:40", 5: "19:19 → 19:49"}[b.id], barre: b.barre || 'none',
+        valider: () => this.setState({ choix: { ...choix, [b.id]: 'ok' } }),
+        ecarter: () => this.setState({ choix: { ...choix, [b.id]: 'no' } }),
+        etat: c === 'ok' ? 'Validé · enregistré dans les alias' : c === 'no' ? 'Écarté · ne sera plus proposé' : 'À décider',
+        couleurEtat: c === 'ok' ? '#0B7A5B' : c === 'no' ? '#3B3A45' : '#B3125B' };
+    });
+    return { cas, progression: faits + ' sur ' + base.length + ' cas traités (extrait de la maquette)' };
+  }
+}
+</script>
+</body>
+</html>

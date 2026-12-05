@@ -1,23 +1,43 @@
 """Étape 9 — Génère le site statique (lecture seule) dans site/ à partir de data/final/recommandations.json.
 
-Pages : index.html (recommandations, filtres), episodes.html, episode/<id>.html, personne/<slug>.html, a-propos.html.
-Aucune transcription : seulement titres, résumés et citations de 25 mots maximum. Aucun appel réseau (polices système).
-Les liens « Écouter » ouvrent la page de l'épisode sur Acast (pas de lien direct vers le mp3).
-Usage : python build_site.py   puis ouvrir site/index.html (ou : python -m http.server -d site 8000).
+RÈGLE : ce site reproduit les maquettes validées (maquettes/*.dc.html). Toute modification demandée = maquettes d'abord.
+Pages : index.html (accueil), episodes.html, episode/<id>.html, personne/<slug>.html, a-propos.html.
+Aucune transcription : titres, résumés et citations de 25 mots maximum. Les liens « ▶ mm:ss » ouvrent la page Acast de l'épisode.
+Usage : python build_site.py   puis   python -m http.server 8010 -d site
 """
-import html, json, re, shutil, sys
+import html, json, re, shutil, sys, unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
-SRC = Path("data/final/recommandations.json")
+DATA = Path("data")
 OUT = Path("site")
-PERSONNES = {"Etienne": ("etienne", "#2447D6"), "Camille": ("camille", "#B3125B"), "Clément": ("clement", "#0B7A5B")}
+COUL = {"Etienne": "#2447D6", "Camille": "#B3125B", "Clément": "#0B7A5B"}
+SLUG = {"Etienne": "etienne", "Camille": "camille", "Clément": "clement"}
+ELLE = {"Etienne": "il", "Camille": "elle", "Clément": "il"}
 TYPES = {"film": "Film", "serie": "Série", "musique": "Musique", "livre": "Livre", "bd": "BD", "jeu_video": "Jeu vidéo",
          "podcast": "Podcast", "spectacle": "Spectacle", "produit": "Produit", "autre": "Autre"}
+PLURIEL = {"film": "films", "serie": "séries", "musique": "musiques", "livre": "livres", "bd": "BD", "jeu_video": "jeux vidéo",
+           "podcast": "podcasts", "spectacle": "spectacles", "produit": "produits", "autre": "autres"}
+GROUPES = {"Séries & films": ["film", "serie"], "Musique": ["musique"], "Livres & BD": ["livre", "bd"], "Jeux": ["jeu_video"]}
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 TIP = "Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)"
 e = html.escape
+
+# ---- styles repris tels quels des maquettes
+FONTS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+SG = "font-family:'Space Grotesk',sans-serif;font-weight:700"
+BADGE = "font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F"
+BTN_ECOUTER = ("display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;"
+               "background:#14131A;color:#FFFFFF;text-decoration:none;border:2px solid #14131A")
+FOOT_A = "Résumés écrits par nos soins. Citations de 25 mots maximum. Aucune transcription n'est publiée."
+FOOT_MAIN = "Projet personnel, non commercial. Aucune transcription n'est publiée : seulement des titres, des résumés et de courtes citations."
+FOOT_TMDB = "Données sur les films et séries : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."
+
+
+def cle(s: str) -> str:
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    return re.sub(r"[^a-z0-9]+", "", "".join(c for c in s if not unicodedata.combining(c)))
 
 
 def date_fr(d: str) -> str:
@@ -30,187 +50,353 @@ def mmss(s: float) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
-def nom_episode(t: str) -> str:
-    return re.sub(r"^300% ", "", t or "")
+def num_bonus(t: str):
+    m = re.search(r"Bonus #(\d+)", t or "")
+    return m.group(1) if m else None
 
 
-def couleur(qui):
-    return PERSONNES.get(qui, ("", "#14131A"))[1]
+def titre_court(t: str) -> str:
+    return re.sub(r"^300% (Bonus #\d+ : )?", "", t or "")
 
 
-CSS = """
-:root{--ink:#14131A;--gris:#3B3A45;--ligne:#C9C7D1;--fond:#F6F5F9;--jaune:#FFD23F}
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
-a{color:var(--ink)}a:hover{color:#2447D6}
-:focus-visible{outline:3px solid #2447D6;outline-offset:2px}
-header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:2px solid var(--ink)}
-.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;text-decoration:none}
-.logo b{background:var(--jaune);padding:3px 10px;border:2px solid var(--ink)}
-nav{display:flex;flex-wrap:wrap;gap:24px;font-weight:500}
-nav a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-nav a[aria-current=page]{font-weight:700;text-decoration:underline}
-main{padding:32px 40px;max-width:1240px;margin:0 auto}
-h1{font-size:44px;line-height:1.1;margin:0 0 12px}h2{font-size:24px;margin:32px 0 12px}
-.chapo{font-size:18px;color:var(--gris);max-width:760px}
-.filtres{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin:20px 0}
-.groupe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.groupe>span{font-weight:700;font-size:14px;margin-right:4px}
-.puce{font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:0 14px;border:2px solid var(--c,var(--ink));color:var(--c,var(--ink));background:#fff;cursor:pointer}
-.puce[aria-pressed=true]{background:var(--c,var(--ink));color:#fff}
-input[type=search],select{font:inherit;min-height:44px;padding:0 10px;border:2px solid var(--ink);background:#fff}
-.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.carte{border:2px solid var(--ink);border-left:10px solid var(--c);padding:16px 18px;display:flex;flex-direction:column;gap:6px;background:#fff}
-.carte .haut{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--gris)}
-.type{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--jaune);padding:2px 8px}
-.carte h3{margin:0;font-size:21px;line-height:1.2}
-.meta{font-size:14px;color:var(--gris)}
-.citation{margin:0;padding-left:12px;border-left:3px solid var(--ligne);color:var(--gris);font-size:15px}
-.qui{font-weight:700}
-.ecouter{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:700;background:var(--ink);color:#fff;text-decoration:none;border:2px solid var(--ink)}
-.ecouter:hover{background:#fff;color:var(--ink)}
-.flop{border-color:#B3125B}.tag-flop{background:#B3125B;color:#fff;padding:2px 8px;font-size:12px;font-weight:700}
-.ep{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;border:2px solid var(--ink);padding:14px 18px;text-decoration:none;margin-bottom:12px}
-.ep:hover{background:var(--fond)}
-.barre{display:flex;align-items:center;gap:12px;margin:6px 0}.barre i{display:block;height:20px;background:var(--c)}
-.palmares{background:var(--jaune);border:2px solid var(--ink);padding:20px;margin-top:24px}
-.palmares .carte{margin-bottom:12px}
-footer{border-top:2px solid var(--ink);padding:24px 40px;font-size:13px;color:var(--gris);display:flex;flex-wrap:wrap;gap:8px 32px}
-.vide{padding:24px;border:2px dashed var(--ligne)}
-@media(max-width:640px){main,header,footer{padding-left:16px;padding-right:16px}h1{font-size:32px}}
-"""
+def lien_acast(guid: str) -> str:
+    return f"https://shows.acast.com/300-plaisir/episodes/{guid}"
 
-JS_INDEX = """
-const D=__DATA__, P=__PERS__, T=__TYPES__, TIP=__TIP__;
-const etat={qui:new Set(),type:new Set(),flops:false,q:'',tri:'recent',n:30};
+
+def bouton_ecouter(guid: str, t: str, extra: str = "") -> str:
+    return (f'<a href="{lien_acast(guid)}" target="_blank" rel="noopener" title="{e(TIP)}" aria-label="{e(TIP)}" '
+            f'style="align-self:flex-start;{extra}{BTN_ECOUTER}">▶ {t}</a>')
+
+
+def page(titre: str, corps: str, actif: str, prefixe: str = "", pied: str = FOOT_A, script: str = "") -> str:
+    def lien(href, nom, cle_):
+        return f'<a href="{prefixe}{href}"{" style=\"font-weight:600\" aria-current=\"page\"" if actif == cle_ else ""}>{nom}</a>'
+    return f"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>300% Plaisir — {e(titre)}</title>
+<link rel="stylesheet" href="{FONTS}">
+<style>body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#FFFFFF}}a{{color:#14131A}}a:hover{{color:#2447D6}}
+:focus-visible{{outline:3px solid #2447D6;outline-offset:2px}}.sr{{position:absolute;left:-9999px}}</style></head><body>
+<div style="min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid #14131A">
+<a href="{prefixe}index.html" style="display:flex;align-items:center;gap:12px;text-decoration:none">
+<span style="background:#FFD23F;color:#14131A;{SG};font-size:22px;padding:4px 10px;border:2px solid #14131A">300%</span>
+<span style="{SG};font-size:22px">Plaisir · l'index</span></a>
+<nav style="display:flex;flex-wrap:wrap;gap:28px;font-weight:500;font-size:16px">{lien('index.html', 'Recommandations', 'reco')}{lien('episodes.html', 'Épisodes', 'ep')}{lien('personne/camille.html', 'Les trois', 'pers')}{lien('a-propos.html', 'À propos', 'apropos')}</nav></header>
+{corps}
+<footer style="margin-top:auto;padding:28px 48px;border-top:2px solid #14131A;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:#3B3A45;line-height:1.5"><span>{pied}</span><span>{FOOT_TMDB}</span></footer>
+</div>{script}</body></html>"""
+
+
+def js_json(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
+
+def charger() -> tuple[list[dict], dict, dict]:
+    d = json.loads((DATA / "final" / "recommandations.json").read_text(encoding="utf-8"))
+    eps = {x["id"]: x for x in json.loads((DATA / "episodes.json").read_text(encoding="utf-8"))}
+    recs = [r for r in d["recommandations"] if r.get("recommandeur") in COUL]
+    return recs, eps, d
+
+
+# ===================================================================== ACCUEIL (Main.dc.html)
+def build_accueil(recs, eps):
+    positives = [r for r in recs if r["avis"] != "negatif"]
+    par_ep = defaultdict(list)
+    for r in positives:
+        par_ep[r["episode"]].append(r)
+    ordre_ep = sorted(par_ep, key=lambda i: (eps[i]["date"], i), reverse=True)
+
+    travaux = defaultdict(list)
+    for r in positives:
+        travaux[(cle(r["titre_fr"]), r["kind"])].append(r)
+    fiches = []
+    for lst in travaux.values():
+        lst.sort(key=lambda r: (r["date"], r["episode"]), reverse=True)
+        r = lst[0]
+        quis = [p for p in COUL if any(x["recommandeur"] == p for x in lst)]
+        meta = " · ".join(str(x) for x in (r.get("createur"), r.get("annee")) if x) or (f"cité dans {len(lst)} épisodes" if len(lst) > 1 else "")
+        num = num_bonus(r["episode_titre"])
+        fiches.append({"t": r["titre_fr"], "k": r["kind"], "tl": TYPES.get(r["kind"], r["kind"]), "m": meta,
+                       "c": next((x["citation"] for x in lst if x.get("citation")), ""), "q": quis, "e": r["episode"],
+                       "el": (f"{len({x['episode'] for x in lst})} épisodes" if len({x["episode"] for x in lst}) > 1 else (f"Bonus #{num}" if num else "")),
+                       "d": r["date"], "n": len(lst)})
+
+    unes = ""
+    for i in ordre_ep[:3]:
+        rs = sorted(par_ep[i], key=lambda r: r["t_titre"])
+        titres = ", ".join(r["titre_fr"] for r in rs[:3]) + ("…" if len(rs) > 3 else "")
+        unes += (f'<a href="episode/{i}.html" style="display:flex;flex-direction:column;gap:10px;border:2px solid #14131A;padding:20px;text-decoration:none;color:#14131A;background:#FFD23F">'
+                 f'<span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">{date_fr(eps[i]["date"])}</span>'
+                 f'<span style="{SG};font-size:22px;line-height:1.2">{e(eps[i]["titre"].replace("300% ", ""))}</span>'
+                 f'<span style="font-size:15px;line-height:1.4">{len(rs)} recommandation{"s" if len(rs) > 1 else ""} : {e(titres)}</span></a>')
+
+    quoi = '<span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Quoi ?</span><span id="quoi" style="display:contents"></span>'
+    corps = f"""
+<section style="padding:56px 48px 32px;display:flex;flex-direction:column;gap:20px;max-width:1100px">
+<h1 style="margin:0;{SG};font-size:56px;line-height:1.05">Tout ce qui a fait plaisir à Etienne, Camille et Clément.</h1>
+<p style="margin:0;font-size:20px;line-height:1.5;color:#3B3A45;max-width:760px">{len(par_ep)} mini-zodes, {len(positives)} recommandations : séries, livres, musique, jeux vidéo, BD… avec qui l'a dit, quand, et pourquoi.</p>
+<form id="rech" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px">
+<label for="q" class="sr">Rechercher une œuvre</label>
+<input id="q" type="text" placeholder="Rechercher une œuvre, un auteur, un artiste…" style="flex:1 1 380px;min-width:0;font:inherit;font-size:18px;padding:14px 16px;border:2px solid #14131A;background:#FFFFFF;color:#14131A">
+<button type="submit" style="font:inherit;font-weight:600;font-size:18px;padding:14px 28px;background:#14131A;color:#FFFFFF;border:2px solid #14131A;cursor:pointer">Chercher</button></form></section>
+<section style="padding:8px 48px 8px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+<h2 style="margin:0;{SG};font-size:28px">À la une : les derniers épisodes</h2>
+<a href="episodes.html" style="font-size:15px;font-weight:600">Tous les épisodes ({len(par_ep)}) →</a></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">{unes}</div></section>
+<section style="padding:40px 48px 8px;display:flex;flex-direction:column;gap:18px">
+<h2 style="margin:0;{SG};font-size:28px">Toutes les recommandations</h2>
+<div style="display:flex;flex-wrap:wrap;gap:20px 28px;align-items:center">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Qui ?</span><span id="qui" style="display:contents"></span></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">{quoi}</div></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+<div id="compteur" aria-live="polite" style="font-size:15px;color:#3B3A45"></div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+<label style="font-size:14px;font-weight:600;color:#3B3A45;display:flex;align-items:center;gap:8px">Trier par
+<select id="tri" style="font:inherit;font-size:15px;padding:8px 10px;border:2px solid #14131A;background:#FFFFFF;color:#14131A"><option value="recent">Plus récentes</option><option value="titre">Titre (A à Z)</option><option value="citees">Plus citées</option></select></label>
+<div style="display:flex" role="group" aria-label="Affichage"><span id="vue" style="display:contents"></span></div></div></div>
+<div id="resultats"></div>
+<nav id="pagination" aria-label="Pagination" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding-top:8px"></nav>
+<div style="text-align:center;font-size:13px;color:#3B3A45;padding-bottom:40px">25 recommandations par page</div></section>"""
+
+    script = """<script>
+const F=__F__, COUL=__COUL__, GROUPES=__GROUPES__, PAGE=25, SG="font-family:'Space Grotesk',sans-serif;font-weight:700";
+const etat={qui:'Tous',quoi:'Tout',q:'',tri:'recent',vue:'liste',page:1};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function carte(r){const c=(P[r.qui]||['','#14131A'])[1];
- return `<article class="carte ${r.avis==='negatif'?'flop':''}" style="--c:${c}"><div class="haut"><span class="type">${esc(T[r.kind]||r.kind)}</span><a href="episode/${esc(r.ep)}.html">${esc(r.ept)}</a></div>
- <h3>${esc(r.titre)}</h3>${r.orig&&r.orig!==r.titre?`<div class="meta">Titre original : ${esc(r.orig)}</div>`:''}
- <div class="meta"><span class="qui" style="color:${c}">${esc(r.qui)}</span>${r.createur?' · '+esc(r.createur):''}${r.annee?' · '+esc(r.annee):''} ${r.avis==='negatif'?'<span class="tag-flop">FLOP</span>':''}</div>
- ${r.cit?`<p class="citation">« ${esc(r.cit)} »</p>`:''}
- <a class="ecouter" href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(TIP)}" aria-label="${esc(TIP)}">▶ ${esc(r.t)}</a></article>`}
-function rendre(){let l=D.filter(r=>(!etat.qui.size||etat.qui.has(r.qui))&&(!etat.type.size||etat.type.has(r.kind))&&(!etat.flops||r.avis==='negatif')&&
-  (!etat.q||(r.titre+' '+(r.orig||'')+' '+(r.createur||'')).toLowerCase().includes(etat.q)));
- l.sort(etat.tri==='titre'?(a,b)=>a.titre.localeCompare(b.titre,'fr'):etat.tri==='qui'?(a,b)=>a.qui.localeCompare(b.qui,'fr')||b.date.localeCompare(a.date):(a,b)=>b.date.localeCompare(a.date)||a.ep.localeCompare(b.ep));
- document.getElementById('nb').textContent=l.length+' recommandation'+(l.length>1?'s':'');
- document.getElementById('liste').innerHTML=l.length?l.slice(0,etat.n).map(carte).join(''):'<div class="vide">Aucune recommandation ne correspond à ces filtres.</div>';
- document.getElementById('plus').hidden=l.length<=etat.n;}
-function puces(id,items,set,col){const el=document.getElementById(id);
- el.innerHTML=items.map(([k,l,c])=>`<button class="puce" type="button" aria-pressed="false" data-k="${esc(k)}" style="${c?'--c:'+c:''}">${esc(l)}</button>`).join('');
- el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;set.has(k)?set.delete(k):set.add(k);b.setAttribute('aria-pressed',set.has(k));etat.n=30;rendre()})}
-puces('f-qui',Object.entries(P).map(([n,v])=>[n,n,v[1]]),etat.qui);
-const types=[...new Set(D.map(r=>r.kind))];puces('f-type',types.map(k=>[k,T[k]||k]),etat.type);
-document.getElementById('f-flops').onclick=e=>{etat.flops=!etat.flops;e.target.setAttribute('aria-pressed',etat.flops);rendre()};
-document.getElementById('q').oninput=e=>{etat.q=e.target.value.trim().toLowerCase();etat.n=30;rendre()};
-document.getElementById('tri').onchange=e=>{etat.tri=e.target.value;rendre()};
-document.getElementById('plus').onclick=()=>{etat.n+=30;rendre()};
-rendre();
-"""
+const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+const btn=(nom,actif,c,k)=>`<button type="button" data-${k}="${esc(nom)}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid ${c};background:${actif?c:'#FFFFFF'};color:${actif?'#FFFFFF':c};cursor:pointer" aria-pressed="${actif}">${esc(nom)}</button>`;
+const quis=f=>f.q.map((n,i)=>`<span style="color:${COUL[n]}">${esc(n)}${i<f.q.length-1?' &amp;':''}</span>`).join('');
+function filtrer(){let l=F.filter(f=>(etat.qui==='Tous'||f.q.includes(etat.qui))&&(etat.quoi==='Tout'||GROUPES[etat.quoi].includes(f.k))&&
+  (!etat.q||norm(f.t+' '+f.m+' '+f.c).includes(norm(etat.q))));
+ const t=etat.tri;l.sort(t==='titre'?(a,b)=>a.t.localeCompare(b.t,'fr'):t==='citees'?(a,b)=>b.n-a.n||b.d.localeCompare(a.d):(a,b)=>b.d.localeCompare(a.d)||a.t.localeCompare(b.t,'fr'));return l}
+function ligne(f){return `<a href="episode/${esc(f.e)}.html" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 18px;border-top:1px solid #E4E2EA;text-decoration:none;color:#14131A">
+<span style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column"><span style="${SG};font-size:18px;line-height:1.2">${esc(f.t)}</span><span style="font-size:13px;color:#3B3A45">${esc(f.m)}</span></span>
+<span style="flex:0 0 110px"><span style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:3px 7px">${esc(f.tl)}</span></span>
+<span style="flex:0 0 190px;font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 6px">${quis(f)}</span>
+<span style="flex:0 0 130px;font-size:14px;color:#3B3A45">${esc(f.el)}</span></a>`}
+function carte(f){return `<article style="border:2px solid #14131A;padding:22px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px">${esc(f.tl)}</span><span style="font-size:13px;color:#3B3A45">${esc(f.el)}</span></div>
+<h3 style="margin:0;${SG};font-size:24px;line-height:1.15">${esc(f.t)}</h3><div style="font-size:14px;color:#3B3A45">${esc(f.m)}</div>
+${f.c?`<p style="margin:0;font-size:15px;line-height:1.5">« ${esc(f.c)} »</p>`:''}
+<div style="margin-top:auto;padding-top:8px;border-top:1px solid #E4E2EA;font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 6px">${quis(f)}</div></article>`}
+function pagination(P){const num=(p,a)=>a?`<span style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;background:#14131A;color:#FFFFFF;font-weight:600" aria-current="page">${p}</span>`:
+ `<button type="button" data-p="${p}" style="font:inherit;padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;background:#fff;cursor:pointer">${p}</button>`;
+ const g=(txt,p,ok,bold)=>ok?`<button type="button" data-p="${p}" style="font:inherit;padding:10px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;background:#fff;cursor:pointer;${bold?'font-weight:600':''}">${txt}</button>`:
+ `<span style="padding:10px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #C9C7D1;color:#3B3A45">${txt}</span>`;
+ if(P<=1)return '';let h=g('← Précédent',etat.page-1,etat.page>1,false);const pages=new Set([1,2,3,P-1,P,etat.page-1,etat.page,etat.page+1].filter(p=>p>=1&&p<=P));
+ let prec=0;[...pages].sort((a,b)=>a-b).forEach(p=>{if(prec&&p>prec+1)h+='<span style="padding:10px 6px">…</span>';h+=num(p,p===etat.page);prec=p});
+ return h+g('Suivant →',etat.page+1,etat.page<P,true)}
+function rendre(){const l=filtrer(),P=Math.max(1,Math.ceil(l.length/PAGE));etat.page=Math.min(etat.page,P);const v=l.slice((etat.page-1)*PAGE,etat.page*PAGE);
+ const nrec=l.reduce((s,f)=>s+f.n,0);
+ document.getElementById('compteur').textContent=nrec+' recommandation'+(nrec>1?'s':'')+' · '+l.length+' œuvre'+(l.length>1?'s':'')+' · page '+etat.page+' sur '+P;
+ document.getElementById('qui').innerHTML=['Tous','Etienne','Camille','Clément'].map(n=>btn(n,etat.qui===n,n==='Tous'?'#14131A':COUL[n],'qui')).join('');
+ document.getElementById('quoi').innerHTML=['Tout',...Object.keys(GROUPES)].map(n=>`<button type="button" data-quoi="${esc(n)}" aria-pressed="${etat.quoi===n}" style="font:inherit;font-size:15px;font-weight:500;padding:10px 16px;min-height:44px;border:2px solid ${etat.quoi===n?'#14131A':'#C9C7D1'};background:#fff;color:${etat.quoi===n?'#14131A':'#3B3A45'};cursor:pointer">${esc(n)}</button>`).join('');
+ const bv=(n,k)=>`<button type="button" data-vue="${k}" aria-pressed="${etat.vue===k}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid #14131A;${k==='cartes'?'border-left:none;':''}background:${etat.vue===k?'#14131A':'#FFFFFF'};color:${etat.vue===k?'#FFFFFF':'#14131A'};cursor:pointer">${n}</button>`;
+ document.getElementById('vue').innerHTML=bv('Liste','liste')+bv('Cartes','cartes');
+ document.getElementById('resultats').innerHTML=!v.length?'<div style="padding:24px;border:2px dashed #C9C7D1">Aucune recommandation ne correspond à ces filtres.</div>':
+  etat.vue==='liste'?`<div style="border:2px solid #14131A"><div style="display:flex;flex-wrap:wrap;gap:12px;padding:10px 18px;background:#14131A;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase"><span style="flex:1 1 320px">Œuvre</span><span style="flex:0 0 110px">Type</span><span style="flex:0 0 190px">Qui</span><span style="flex:0 0 130px">Épisode</span></div>${v.map(ligne).join('')}</div>`:
+  `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">${v.map(carte).join('')}</div>`;
+ document.getElementById('pagination').innerHTML=pagination(P);
+ document.querySelectorAll('[data-qui]').forEach(b=>b.onclick=()=>{etat.qui=b.dataset.qui;etat.page=1;rendre()});
+ document.querySelectorAll('[data-quoi]').forEach(b=>b.onclick=()=>{etat.quoi=b.dataset.quoi;etat.page=1;rendre()});
+ document.querySelectorAll('[data-vue]').forEach(b=>b.onclick=()=>{etat.vue=b.dataset.vue;rendre()});
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{etat.page=+b.dataset.p;rendre();window.scrollTo({top:document.getElementById('resultats').offsetTop-120})})}
+document.getElementById('tri').onchange=ev=>{etat.tri=ev.target.value;etat.page=1;rendre()};
+document.getElementById('q').oninput=ev=>{etat.q=ev.target.value.trim();etat.page=1;rendre()};
+document.getElementById('rech').onsubmit=ev=>{ev.preventDefault();etat.q=document.getElementById('q').value.trim();etat.page=1;rendre()};
+rendre();</script>""".replace("__F__", js_json(fiches)).replace("__COUL__", js_json(COUL)).replace("__GROUPES__", js_json(GROUPES))
+    (OUT / "index.html").write_text(page("Accueil", corps, "reco", pied=FOOT_MAIN, script=script), encoding="utf-8")
+    return par_ep, ordre_ep
 
 
-def page(titre: str, corps: str, actif: str, prefixe: str = "") -> str:
-    def lien(href, nom, cle):
-        return f'<a href="{prefixe}{href}"{" aria-current=page" if actif == cle else ""}>{nom}</a>'
-    return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(titre)} — 300% Plaisir · l'index</title><style>{CSS}</style></head><body>
-<header><a class="logo" href="{prefixe}index.html"><b>300%</b> Plaisir · l'index</a>
-<nav>{lien('index.html', 'Recommandations', 'reco')}{lien('episodes.html', 'Épisodes', 'ep')}{lien('personne/camille.html', 'Les trois', 'pers')}{lien('a-propos.html', 'À propos', 'apropos')}</nav></header>
-<main>{corps}</main>
-<footer><span>Résumés écrits par nos soins. Citations de 25 mots maximum. Aucune transcription n'est publiée.</span>
-<span>Site non officiel et sans lien avec les créateurs du podcast. Les épisodes s'écoutent sur Acast.</span></footer></body></html>"""
+# ===================================================================== ÉPISODES (Episodes.dc.html)
+def build_episodes(par_ep, ordre_ep, eps, tous_recs):
+    donnees = []
+    for i in ordre_ep:
+        rs = sorted(par_ep[i], key=lambda r: r["t_titre"])
+        pers = Counter(r["recommandeur"] for r in rs)
+        t = eps[i]["titre"]
+        donnees.append({"id": i, "num": num_bonus(t) or "", "titre": titre_court(t) or t, "date": date_fr(eps[i]["date"]),
+                        "dur": round(eps[i]["duree_s"] / 60), "n": len(rs), "pers": {p: pers[p] for p in COUL if pers[p]},
+                        "tit": [r["titre_fr"] for r in rs]})
+    corps = f"""
+<section style="padding:48px 48px 16px;display:flex;flex-direction:column;gap:14px;max-width:960px">
+<h1 style="margin:0;{SG};font-size:52px;line-height:1.05">Les épisodes</h1>
+<p style="margin:0;font-size:19px;line-height:1.5;color:#3B3A45">{len(donnees)} mini-zodes, du plus récent au plus ancien. Cliquez sur un épisode pour voir qui a recommandé quoi, et à quel moment.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px"><label for="qe" class="sr">Rechercher un épisode</label>
+<input id="qe" type="text" placeholder="Rechercher un épisode ou une œuvre…" style="flex:1 1 360px;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border:2px solid #14131A;background:#FFFFFF;color:#14131A"></div></section>
+<section style="padding:16px 48px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Avec une recommandation de</span><span id="qui" style="display:contents"></span></section>
+<section style="padding:16px 48px 24px;display:flex;flex-direction:column;gap:18px"><div id="liste" style="display:flex;flex-direction:column;gap:18px"></div>
+<nav id="pagination" aria-label="Pagination" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding-top:8px"></nav>
+<div style="text-align:center;font-size:13px;color:#3B3A45">12 épisodes par page</div></section>"""
+    script = """<script>
+const E=__E__, COUL=__COUL__, PAGE=12, SG="font-family:'Space Grotesk',sans-serif;font-weight:700";
+const etat={qui:'Tous',q:'',page:1};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+function carte(e){return `<a href="episode/${esc(e.id)}.html" style="display:flex;flex-wrap:wrap;gap:16px 28px;border:2px solid #14131A;padding:22px 24px;text-decoration:none;color:#14131A;background:#FFFFFF">
+<div style="flex:0 0 120px;display:flex;flex-direction:column;gap:4px"><span style="${SG};font-size:34px;line-height:1">${e.num?'#'+esc(e.num):''}</span><span style="font-size:13px;color:#3B3A45">${esc(e.date)}</span><span style="font-size:13px;color:#3B3A45">environ ${e.dur} min</span></div>
+<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px"><span style="${SG};font-size:24px;line-height:1.2">${esc(e.titre)}</span><span style="font-size:15px;line-height:1.5;color:#3B3A45">${esc(e.tit.slice(0,3).join(' · '))}${e.tit.length>3?' …':''}</span></div>
+<div style="flex:0 0 210px;display:flex;flex-direction:column;gap:6px;align-items:flex-start"><span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px">${e.n} recommandation${e.n>1?'s':''}</span>
+${Object.entries(e.pers).map(([n,k])=>`<span style="font-size:15px;font-weight:600;color:${COUL[n]}">${esc(n)} · ${k}</span>`).join('')}</div></a>`}
+function pagination(P){if(P<=1)return '';const g=(t,p,ok,b)=>ok?`<button type="button" data-p="${p}" style="font:inherit;padding:10px 14px;min-height:44px;box-sizing:border-box;border:2px solid #14131A;background:#fff;cursor:pointer;${b?'font-weight:600':''}">${t}</button>`:'';
+ let h=g('← Précédent',etat.page-1,etat.page>1,false);for(let p=1;p<=P;p++)h+=p===etat.page?`<span style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;background:#14131A;color:#FFFFFF;font-weight:600" aria-current="page">${p}</span>`:`<button type="button" data-p="${p}" style="font:inherit;padding:10px 16px;min-height:44px;box-sizing:border-box;border:2px solid #14131A;background:#fff;cursor:pointer">${p}</button>`;
+ return h+g('Suivant →',etat.page+1,etat.page<P,true)}
+function rendre(){const l=E.filter(e=>(etat.qui==='Tous'||e.pers[etat.qui]>0)&&(!etat.q||norm(e.titre+' '+e.tit.join(' ')).includes(norm(etat.q))));
+ const P=Math.max(1,Math.ceil(l.length/PAGE));etat.page=Math.min(etat.page,P);
+ document.getElementById('liste').innerHTML=l.length?l.slice((etat.page-1)*PAGE,etat.page*PAGE).map(carte).join(''):'<div style="padding:24px;border:2px dashed #C9C7D1">Aucun épisode ne correspond.</div>';
+ document.getElementById('pagination').innerHTML=pagination(P);
+ document.getElementById('qui').innerHTML=['Tous','Etienne','Camille','Clément'].map(n=>{const c=n==='Tous'?'#14131A':COUL[n],a=etat.qui===n;return `<button type="button" data-qui="${n}" aria-pressed="${a}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid ${c};background:${a?c:'#FFFFFF'};color:${a?'#FFFFFF':c};cursor:pointer">${n}</button>`}).join('');
+ document.querySelectorAll('[data-qui]').forEach(b=>b.onclick=()=>{etat.qui=b.dataset.qui;etat.page=1;rendre()});
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{etat.page=+b.dataset.p;rendre();window.scrollTo(0,0)})}
+document.getElementById('qe').oninput=ev=>{etat.q=ev.target.value.trim();etat.page=1;rendre()};rendre();</script>""".replace("__E__", js_json(donnees)).replace("__COUL__", js_json(COUL))
+    (OUT / "episodes.html").write_text(page("Les épisodes", corps, "ep", script=script), encoding="utf-8")
 
 
-def carte_html(r: dict, prefixe: str = "") -> str:
-    c = couleur(r["recommandeur"])
-    meta = " · ".join(str(x) for x in (r.get("createur"), r.get("annee")) if x)
-    orig = f'<div class="meta">Titre original : {e(r["titre_original"])}</div>' if r.get("titre_original") and r["titre_original"] != r["titre_fr"] else ""
-    cit = f'<p class="citation">« {e(r["citation"])} »</p>' if r.get("citation") else ""
-    flop = ' <span class="tag-flop">FLOP</span>' if r["avis"] == "negatif" else ""
-    return f"""<article class="carte{' flop' if r['avis'] == 'negatif' else ''}" style="--c:{c}"><div class="haut"><span class="type">{e(TYPES.get(r['kind'], r['kind']))}</span>
-<a href="{prefixe}episode/{r['episode']}.html">{e(nom_episode(r['episode_titre']))}</a></div><h3>{e(r['titre_fr'])}</h3>{orig}
-<div class="meta"><span class="qui" style="color:{c}">{e(r['recommandeur'])}</span>{' · ' + e(meta) if meta else ''}{flop}</div>{cit}
-<a class="ecouter" href="{lien_acast(r)}" target="_blank" rel="noopener" title="{e(TIP)}" aria-label="{e(TIP)}">▶ {mmss(r['t_affiche'])}</a></article>"""
+# ===================================================================== PAGE ÉPISODE (Episode.dc.html)
+def frise(ep: str):
+    f = DATA / "segments" / f"{ep}.json"
+    if not f.exists():
+        return ""
+    segs = json.loads(f.read_text(encoding="utf-8"))
+    blocs = []  # fusion des segments consécutifs du même intervenant
+    fin = 0.0
+    for s in segs:
+        d0, d1 = max(s["t_start"], fin), s["t_end"]
+        if d1 <= d0:
+            continue
+        qui = s["speaker"] if s["speaker"] in COUL else None
+        if blocs and blocs[-1]["qui"] == qui:
+            blocs[-1]["fin"] = d1
+        else:
+            blocs.append({"qui": qui, "deb": d0, "fin": d1})
+        fin = d1
+    # lissage : un petit bloc (< 25 s) coincé entre deux blocs du même intervenant est du bruit de découpage
+    changed = True
+    while changed:
+        changed = False
+        for k in range(1, len(blocs) - 1):
+            if blocs[k]["fin"] - blocs[k]["deb"] < 25 and blocs[k - 1]["qui"] == blocs[k + 1]["qui"] and blocs[k - 1]["qui"]:
+                blocs[k - 1]["fin"] = blocs[k + 1]["fin"]
+                del blocs[k:k + 2]
+                changed = True
+                break
+    total = blocs[-1]["fin"] - blocs[0]["deb"] if blocs else 0
+    if total <= 0:
+        return ""
+    barres = "".join(f'<div style="flex:{(b["fin"] - b["deb"]) / total * 100:.1f};background:{COUL.get(b["qui"], "#E4E2EA")}"></div>' for b in blocs)
+    legende = "".join(f'<span><b style="color:{COUL[b["qui"]]}">{b["qui"]}</b> {mmss(b["deb"])} – {mmss(b["fin"])}</span>' for b in blocs if b["qui"])
+    aria = "Chronologie : " + ", ".join(f'{b["qui"] or "intro ou pub"} de {mmss(b["deb"])} à {mmss(b["fin"])}' for b in blocs)
+    return f"""<section style="padding:32px 48px 8px;display:flex;flex-direction:column;gap:12px;max-width:1184px">
+<h2 style="margin:0;{SG};font-size:22px">Qui parle quand</h2>
+<div role="img" aria-label="{e(aria)}" style="display:flex;height:44px;border:2px solid #14131A">{barres}</div>
+<div style="display:flex;flex-wrap:wrap;gap:20px;font-size:14px;color:#3B3A45">{legende}<span>Intro et pub : en gris</span><span>Horaires dans notre fichier audio, environ 1 minute de moins qu'à l'écoute (pubs)</span></div></section>"""
 
 
-def lien_acast(r: dict) -> str:
-    return f"https://shows.acast.com/300-plaisir/episodes/{r['guid']}"
+def build_episode_pages(par_ep, ordre_ep, eps):
+    chrono = sorted(par_ep, key=lambda i: (eps[i]["date"], i))
+    for i in par_ep:
+        rs = sorted(par_ep[i], key=lambda r: r["t_titre"])
+        t, guid = eps[i]["titre"], eps[i]["guid"]
+        suivant = chrono[chrono.index(i) + 1] if chrono.index(i) + 1 < len(chrono) else None
+        bout_suiv = ""
+        if suivant:
+            ns = num_bonus(eps[suivant]["titre"])
+            bout_suiv = f'<a href="{suivant}.html" style="font-weight:600;font-size:16px;padding:12px 22px;border:2px solid #14131A;text-decoration:none">Épisode suivant : {"Bonus #" + ns if ns else titre_court(eps[suivant]["titre"])} →</a>'
+        arts = ""
+        for r in rs:
+            c = COUL[r["recommandeur"]]
+            meta = " · ".join(str(x) for x in (r.get("createur"), r.get("annee")) if x)
+            arts += f"""<article style="display:flex;flex-wrap:wrap;gap:20px 32px;border:2px solid #14131A;border-left:12px solid {c};padding:24px">
+<div style="flex:0 0 150px;display:flex;flex-direction:column;gap:6px"><span style="font-size:18px;font-weight:700;color:{c}">{r['recommandeur']}</span>
+{bouton_ecouter(guid, mmss(r['t_affiche']), 'margin:2px 0;')}<span style="{BADGE};padding:4px 8px;align-self:flex-start">{e(TYPES.get(r['kind'], r['kind']))}</span></div>
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;{SG};font-size:28px;line-height:1.15">{e(r['titre_fr'])}</h3>
+{f'<div style="font-size:15px;color:#3B3A45">{e(meta)}</div>' if meta else ''}
+{f'<p style="margin:0;font-size:17px;line-height:1.55">{e(r["resume"])}</p>' if r.get('resume') else ''}
+{f'<p style="margin:0;font-size:16px;line-height:1.5;padding-left:14px;border-left:3px solid #C9C7D1;color:#3B3A45">« {e(r["citation"])} »</p>' if r.get('citation') else ''}</div></article>"""
+        n = len(rs)
+        corps = f"""
+<section style="padding:40px 48px 8px;display:flex;flex-direction:column;gap:14px;max-width:1000px">
+<a href="../episodes.html" style="font-size:15px;font-weight:500">← Tous les épisodes</a>
+<div style="font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#3B3A45">Mini-zode · {date_fr(eps[i]['date'])} · environ {round(eps[i]['duree_s'] / 60)} min</div>
+<h1 style="margin:0;{SG};font-size:48px;line-height:1.08">{e(t)}</h1>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px"><a href="{lien_acast(guid)}" target="_blank" rel="noopener" style="font-weight:600;font-size:16px;padding:12px 22px;background:#14131A;color:#FFFFFF;text-decoration:none;border:2px solid #14131A">Écouter l'épisode</a>{bout_suiv}</div></section>
+{frise(i)}
+<section style="padding:24px 48px 56px;display:flex;flex-direction:column;gap:24px;max-width:1184px"><h2 style="margin:0;{SG};font-size:22px">{'La recommandation' if n == 1 else f'Les {n} recommandations'}</h2>{arts}</section>"""
+        (OUT / "episode" / f"{i}.html").write_text(page(titre_court(t), corps, "ep", "../"), encoding="utf-8")
+
+
+# ===================================================================== PAGE PERSONNE (Personne.dc.html)
+def build_personnes(recs):
+    for nom, c in COUL.items():
+        rs = [r for r in recs if r["recommandeur"] == nom]
+        pos = [r for r in rs if r["avis"] != "negatif"]
+        flops = [r for r in rs if r["avis"] == "negatif"]
+        types = Counter(r["kind"] for r in pos)
+        mx = max(types.values()) if types else 1
+        tops = [PLURIEL[k] for k, _ in types.most_common(3)]
+        phrase = ""
+        if tops:
+            phrase = f" : surtout des {tops[0]}" + (f" et des {tops[1]}" if len(tops) > 1 else "") + (f", puis des {tops[2]}" if len(tops) > 2 else "")
+        choix = "".join(f'<a href="{SLUG[n]}.html" style="font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid {k};'
+                        f'{"background:" + k + ";color:#FFFFFF;" if n == nom else "color:" + k + ";"}text-decoration:none">{n}</a>' for n, k in COUL.items())
+        barres = "".join(f'<div style="display:flex;align-items:center;gap:12px"><span style="flex:0 0 110px;font-size:15px;font-weight:500">{TYPES.get(k, k)}</span>'
+                         f'<div style="flex:1 1 auto;min-width:0;background:#F2F0F6;height:22px"><div style="width:{round(n / mx * 100)}%;height:22px;background:{c}"></div></div>'
+                         f'<span style="flex:0 0 28px;text-align:right;font-size:15px;font-weight:600">{n}</span></div>' for k, n in types.most_common())
+        coeurs = ""
+        for r in sorted(pos, key=lambda x: (x["date"], x["episode"]), reverse=True)[:8]:
+            cit = f'<span style="font-size:15px;color:#3B3A45">« {e(r["citation"])} »</span>' if r.get("citation") else ""
+            num = num_bonus(r["episode_titre"])
+            coeurs += (f'<div style="display:flex;flex-direction:column;gap:6px;border:2px solid #14131A;padding:18px 20px;color:#14131A">'
+                       f'<div style="display:flex;justify-content:space-between;gap:8px"><span style="{BADGE};padding:3px 8px">{e(TYPES.get(r["kind"], r["kind"]))}</span><span style="font-size:13px;color:#3B3A45">{"Bonus #" + num if num else ""}</span></div>'
+                       f'<a href="../episode/{r["episode"]}.html" style="{SG};font-size:22px;line-height:1.2;text-decoration:none">{e(r["titre_fr"])}</a>{cit}{bouton_ecouter(r["guid"], mmss(r["t_affiche"]))}</div>')
+        bloc_flops = ""
+        if flops:
+            lignes = ""
+            for rang, r in enumerate(sorted(flops, key=lambda x: (x["date"], x["episode"]), reverse=True), 1):
+                num = num_bonus(r["episode_titre"])
+                cit = f'<span style="font-size:15px;line-height:1.45">« {e(r["citation"])} »</span>' if r.get("citation") else ""
+                lignes += (f'<div style="display:flex;gap:16px;align-items:flex-start;background:#FFFFFF;border:2px solid #14131A;padding:16px 18px">'
+                           f'<span style="flex:0 0 36px;height:36px;display:flex;align-items:center;justify-content:center;{SG};font-size:20px;background:#14131A;color:#FFFFFF">{rang}</span>'
+                           f'<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="{SG};font-size:20px;line-height:1.2">{e(r["titre_fr"])}</span>{cit}'
+                           f'<span style="font-size:13px;color:#3B3A45">{e(TYPES.get(r["kind"], r["kind"]))} · {"Bonus #" + num if num else ""}</span>{bouton_ecouter(r["guid"], mmss(r["t_affiche"]))}</div></div>')
+            bloc_flops = (f'<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px;background:#FFD23F;border:2px solid #14131A;padding:28px">'
+                          f'<h2 style="margin:0;{SG};font-size:28px">Le palmarès des flops</h2><p style="margin:0;font-size:15px;line-height:1.5">Ce que {nom} n\'a pas aimé du tout. Dans ses propres mots.</p>'
+                          f'{lignes}<p style="margin:0;font-size:13px;line-height:1.5">Les avis négatifs sont relus avant d\'apparaître ici.</p></div>')
+        corps = f"""
+<section style="padding:40px 48px 16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-wrap:wrap;gap:10px">{choix}</div>
+<h1 style="margin:8px 0 0;{SG};font-size:72px;line-height:1;color:{c}">{nom}</h1>
+<p style="margin:0;font-size:20px;line-height:1.5;color:#3B3A45;max-width:720px">{len(pos)} recommandation{"s" if len(pos) > 1 else ""} repérée{"s" if len(pos) > 1 else ""} dans les mini-zodes{phrase}.</p></section>
+<section style="padding:16px 48px 8px;max-width:1184px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;{SG};font-size:22px">Ce qu'{ELLE[nom]} recommande le plus</h2><div style="display:flex;flex-direction:column;gap:8px">{barres}</div></section>
+<section style="padding:32px 48px 56px;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;{SG};font-size:28px">Ses coups de cœur</h2>{coeurs}</div>{bloc_flops}</section>"""
+        (OUT / "personne" / f"{SLUG[nom]}.html").write_text(page(nom, corps, "pers", "../"), encoding="utf-8")
+
+
+def build_apropos():
+    corps = f"""<section style="padding:48px 48px 56px;display:flex;flex-direction:column;gap:14px;max-width:860px">
+<h1 style="margin:0;{SG};font-size:52px;line-height:1.05">À propos</h1>
+<p style="margin:0;font-size:19px;line-height:1.5;color:#3B3A45">Cet index recense, épisode par épisode, ce que les trois animateurs de 300% Plaisir recommandent dans leurs mini-zodes (les « bonus »).</p>
+<h2 style="margin:12px 0 0;{SG};font-size:22px">Comment ça marche</h2><p style="margin:0;font-size:17px;line-height:1.55">Les épisodes sont transcrits automatiquement, découpés par voix, puis un programme repère les recommandations. Elles sont ensuite relues et corrigées. Il peut rester des erreurs : titre mal orthographié, mauvais intervenant, année approximative.</p>
+<h2 style="margin:12px 0 0;{SG};font-size:22px">Les heures affichées</h2><p style="margin:0;font-size:17px;line-height:1.55">L'heure est approximative. Elle sert de repère sur la page Acast de l'épisode : selon les publicités insérées, il faudra peut-être reculer d'environ une minute.</p>
+<h2 style="margin:12px 0 0;{SG};font-size:22px">Droits</h2><p style="margin:0;font-size:17px;line-height:1.55">Aucune transcription n'est publiée : seulement des titres, des résumés écrits par nos soins et de courtes citations (25 mots maximum). Projet personnel, non officiel et non commercial.</p></section>"""
+    (OUT / "a-propos.html").write_text(page("À propos", corps, "apropos"), encoding="utf-8")
 
 
 def main():
-    d = json.loads(SRC.read_text(encoding="utf-8"))
-    recs = [r for r in d["recommandations"] if r.get("recommandeur") in PERSONNES]
+    recs, eps, _ = charger()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "episode").mkdir(parents=True)
     (OUT / "personne").mkdir()
-
-    # ---- accueil
-    data = [{"ep": r["episode"], "ept": nom_episode(r["episode_titre"]), "date": r["date"], "titre": r["titre_fr"], "orig": r.get("titre_original"),
-             "kind": r["kind"], "qui": r["recommandeur"], "createur": r.get("createur"), "annee": r.get("annee"), "avis": r["avis"],
-             "cit": r.get("citation"), "t": mmss(r["t_affiche"]), "url": lien_acast(r)} for r in recs]
-    js = (JS_INDEX.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__PERS__", json.dumps({k: v for k, v in PERSONNES.items()}, ensure_ascii=False))
-          .replace("__TYPES__", json.dumps(TYPES, ensure_ascii=False)).replace("__TIP__", json.dumps(TIP, ensure_ascii=False)))
-    corps = f"""<h1>Ce qui leur a fait plaisir</h1>
-<p class="chapo">Les coups de cœur (et quelques flops) d'Etienne, Camille et Clément dans les mini-zodes de 300% Plaisir : films, séries, musiques, livres, spectacles…
-Un clic sur l'heure ouvre l'épisode sur Acast.</p>
-<div class="filtres"><div class="groupe"><span>Qui ?</span><span id="f-qui" class="groupe"></span></div>
-<div class="groupe"><span>Quoi ?</span><span id="f-type" class="groupe"></span></div>
-<button class="puce" id="f-flops" type="button" aria-pressed="false" style="--c:#B3125B">Seulement les flops</button></div>
-<div class="filtres"><label>Rechercher <input type="search" id="q" placeholder="titre, artiste…"></label>
-<label>Trier par <select id="tri"><option value="recent">Plus récents</option><option value="titre">Titre (A-Z)</option><option value="qui">Qui recommande</option></select></label>
-<strong id="nb" aria-live="polite"></strong></div>
-<div class="liste" id="liste"></div><p><button class="puce" id="plus" type="button">Voir plus</button></p>
-<script>{js}</script>"""
-    (OUT / "index.html").write_text(page("Recommandations", corps, "reco"), encoding="utf-8")
-
-    # ---- épisodes
-    par_ep = defaultdict(list)
-    for r in recs:
-        par_ep[r["episode"]].append(r)
-    eps = sorted(par_ep.items(), key=lambda kv: (kv[1][0]["date"], kv[0]), reverse=True)
-    lignes = ""
-    for ep, rs in eps:
-        pers = Counter(r["recommandeur"] for r in rs)
-        pastilles = " ".join(f'<span style="color:{couleur(p)};font-weight:700">{p} ({n})</span>' for p, n in pers.items())
-        lignes += f'<a class="ep" href="episode/{ep}.html"><span><strong>{e(nom_episode(rs[0]["episode_titre"]))}</strong><br><span class="meta">{date_fr(rs[0]["date"])}</span></span><span>{len(rs)} recommandation{"s" if len(rs) > 1 else ""} · {pastilles}</span></a>\n'
-    (OUT / "episodes.html").write_text(page("Épisodes", f'<h1>Les épisodes</h1><p class="chapo">{len(eps)} mini-zodes déjà dépouillés ; les autres arrivent à mesure de la relecture.</p>{lignes}', "ep"), encoding="utf-8")
-
-    # ---- pages épisode
-    for ep, rs in par_ep.items():
-        cartes = "\n".join(f'<div>{carte_html(r, "../")}</div>' for r in sorted(rs, key=lambda x: x["t_titre"]))
-        corps = (f'<p><a href="../episodes.html">← Tous les épisodes</a></p><div class="meta">Mini-zode · {date_fr(rs[0]["date"])}</div>'
-                 f'<h1>{e(nom_episode(rs[0]["episode_titre"]))}</h1>'
-                 f'<p><a class="ecouter" href="{lien_acast(rs[0])}" target="_blank" rel="noopener">Écouter l\'épisode sur Acast</a></p>'
-                 f'<h2>{len(rs)} recommandation{"s" if len(rs) > 1 else ""}</h2><div class="liste">{cartes}</div>')
-        (OUT / "episode" / f"{ep}.html").write_text(page(nom_episode(rs[0]["episode_titre"]), corps, "ep", "../"), encoding="utf-8")
-
-    # ---- pages personne
-    for nom, (slug, col) in PERSONNES.items():
-        rs = [r for r in recs if r["recommandeur"] == nom]
-        types = Counter(r["kind"] for r in rs)
-        mx = max(types.values()) if types else 1
-        barres = "".join(f'<div class="barre" style="--c:{col}"><span style="flex:0 0 110px">{TYPES.get(k, k)}</span><div style="flex:1"><i style="width:{100 * n // mx}%"></i></div><strong>{n}</strong></div>'
-                         for k, n in types.most_common())
-        coeurs = "".join(carte_html(r, "../") for r in sorted((r for r in rs if r["avis"] != "negatif"), key=lambda x: x["date"], reverse=True)[:12])
-        flops = [r for r in rs if r["avis"] == "negatif"]
-        bloc_flops = (f'<section class="palmares"><h2 style="margin-top:0">Le palmarès des flops</h2><p>Ce que {nom} n\'a pas aimé du tout, dans ses propres mots.</p>'
-                      + "".join(carte_html(r, "../") for r in flops) + "</section>") if flops else ""
-        choix = " ".join(f'<a class="puce" style="--c:{c};text-decoration:none;display:inline-flex;align-items:center" href="{s}.html"{" aria-current=page" if s == slug else ""}>{n}</a>' for n, (s, c) in PERSONNES.items())
-        corps = (f'<div class="groupe">{choix}</div><h1 style="color:{col};font-size:64px;margin-top:16px">{nom}</h1>'
-                 f'<p class="chapo">{len(rs)} recommandation{"s" if len(rs) > 1 else ""} repérée{"s" if len(rs) > 1 else ""} dans les mini-zodes.</p>'
-                 f'<h2>Ce qu\'il ou elle recommande le plus</h2>{barres}<h2>Ses coups de cœur</h2><div class="liste">{coeurs}</div>{bloc_flops}')
-        (OUT / "personne" / f"{slug}.html").write_text(page(nom, corps, "pers", "../"), encoding="utf-8")
-
-    # ---- à propos
-    apropos = """<h1>À propos</h1><p class="chapo">Cet index recense, épisode par épisode, ce que les trois animateurs de 300% Plaisir recommandent dans leurs mini-zodes (les « bonus »).</p>
-<h2>Comment ça marche</h2><p>Les épisodes sont transcrits automatiquement, découpés par voix, puis un programme repère les recommandations. Elles sont ensuite relues et corrigées à la main.
-Il peut rester des erreurs : titre mal orthographié, mauvais intervenant, année approximative.</p>
-<h2>Les heures affichées</h2><p>L'heure indiquée est approximative. Elle sert de repère sur la page Acast de l'épisode : selon les publicités insérées, il faudra peut-être reculer d'environ une minute.</p>
-<h2>Droits</h2><p>Aucune transcription n'est publiée : seulement des titres, des résumés écrits par nos soins et de courtes citations (25 mots maximum). Ce site est un projet personnel, non officiel et non commercial.
-Les films et séries sont référencés grâce à TMDB (This product uses the TMDB API but is not endorsed or certified by TMDB).</p>"""
-    (OUT / "a-propos.html").write_text(page("À propos", apropos, "apropos"), encoding="utf-8")
-    print(f"Site généré dans {OUT}/ : {len(recs)} recommandations, {len(eps)} épisodes. Ouvre {OUT / 'index.html'}")
+    par_ep, ordre_ep = build_accueil(recs, eps)
+    build_episodes(par_ep, ordre_ep, eps, recs)
+    build_episode_pages(par_ep, ordre_ep, eps)
+    build_personnes(recs)
+    build_apropos()
+    print(f"Site généré dans {OUT}/ : {sum(len(v) for v in par_ep.values())} recommandations, {len(par_ep)} épisodes, "
+          f"{sum(1 for r in recs if r['avis'] == 'negatif')} flops (pages personne).")
 
 
 main()

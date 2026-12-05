@@ -167,3 +167,10 @@ On le fait sur l'**audio**, qui est plus fiable que le texte pour un jingle.
 - **Export** : `exporter.py` (--plan, --sans-audio, --seulement-audio, --restaurer) -> `dist/` (gitignoré), jamais d'écrasement, `.env` exclu.
 - Chaîne de mise à jour après relecture : `python appliquer.py && python build_site.py`.
 - Reste à faire : trancher ~53 cas (+ 99 moyenne / 27 basse selon filtre), oublis probables (14, sans verdict), suppressions proposées (agent), résumés à reprendre (erreurs de transcription), questions de publication (accord des créateurs).
+
+#### RÈGLE : les maquettes sont la source de vérité du site (décision du user, 2026-12-05)
+- Les maquettes validées sont dans `maquettes/*.dc.html` (+ `canvas.json`) et publiées dans l'artefact « 300% Plaisir — maquettes du site »
+  (slug `f9dfc81a-c96e-4e58-baf9-2ce766a38dcc`). `build_site.py` doit **les reproduire fidèlement** (mise en page, textes, composants, couleurs, polices).
+- **Avant de toucher au site** : relire les fichiers de `maquettes/` ; **après** : comparer le rendu aux maquettes avant de le présenter.
+- **Toute modification du site demandée par le user = modifier d'abord les maquettes** (fichiers `maquettes/` puis republier l'artefact), puis le site. Jamais l'un sans l'autre.
+- Écarts connus et assumés : voir `maquettes/ECARTS.md` (à tenir à jour).

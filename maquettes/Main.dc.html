@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>300% Plaisir — Accueil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#FFFFFF}
+a{color:#14131A}a:hover{color:#2447D6}
+</style>
+</helmet>
+<div style="min-height:1500px;box-sizing:border-box;display:flex;flex-direction:column">
+  <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid #14131A">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="background:#FFD23F;color:#14131A;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid #14131A">300%</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
+    </div>
+    <nav style="display:flex;flex-wrap:wrap;gap:28px;font-weight:500;font-size:16px">
+      <a href="Main.dc.html" style="font-weight:600">Recommandations</a>
+      <a href="Episodes.dc.html">Épisodes</a>
+      <a href="Personne.dc.html">Les trois</a>
+      <a href="Main.dc.html">À propos</a>
+    </nav>
+  </header>
+
+  <section style="padding:56px 48px 32px;display:flex;flex-direction:column;gap:20px;max-width:1100px">
+    <h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:56px;line-height:1.05">Tout ce qui a fait plaisir à Etienne, Camille et Clément.</h1>
+    <p style="margin:0;font-size:20px;line-height:1.5;color:#3B3A45;max-width:760px">46 mini-zodes, 244 recommandations : séries, livres, musique, jeux vidéo, BD… avec qui l'a dit, quand, et pourquoi.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px">
+      <label for="q" style="position:absolute;left:-9999px">Rechercher une œuvre</label>
+      <input id="q" type="text" placeholder="Rechercher une œuvre, un auteur, un artiste…" style="flex:1 1 380px;min-width:0;font:inherit;font-size:18px;padding:14px 16px;border:2px solid #14131A;background:#FFFFFF;color:#14131A">
+      <button type="button" style="font:inherit;font-weight:600;font-size:18px;padding:14px 28px;background:#14131A;color:#FFFFFF;border:2px solid #14131A;cursor:pointer">Chercher</button>
+    </div>
+  </section>
+
+  <section style="padding:8px 48px 8px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+      <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px">À la une : les derniers épisodes</h2>
+      <a href="Episodes.dc.html" style="font-size:15px;font-weight:600">Tous les épisodes (46) →</a>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+      <sc-for list="{{unes}}" as="u" hint-placeholder-count="3">
+        <a href="Episode.dc.html" style="display:flex;flex-direction:column;gap:10px;border:2px solid #14131A;padding:20px;text-decoration:none;color:#14131A;background:#FFD23F">
+          <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">{{u.date}}</span>
+          <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;line-height:1.2">{{u.titre}}</span>
+          <span style="font-size:15px;line-height:1.4">{{u.resume}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:40px 48px 8px;display:flex;flex-direction:column;gap:18px">
+    <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px">Toutes les recommandations</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:20px 28px;align-items:center">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Qui ?</span>
+        <sc-for list="{{personnes}}" as="p" hint-placeholder-count="4">
+          <button type="button" onClick="{{ p.choisir }}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid {{p.bord}};background:{{p.fond}};color:{{p.texte}};cursor:pointer">{{p.nom}}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-weight:600;font-size:14px;color:#3B3A45;margin-right:4px">Quoi ?</span>
+        <span style="font-size:15px;font-weight:500;padding:10px 16px;border:2px solid #14131A">Tout</span>
+        <span style="font-size:15px;font-weight:500;padding:10px 16px;border:2px solid #C9C7D1;color:#3B3A45">Séries &amp; films</span>
+        <span style="font-size:15px;font-weight:500;padding:10px 16px;border:2px solid #C9C7D1;color:#3B3A45">Musique</span>
+        <span style="font-size:15px;font-weight:500;padding:10px 16px;border:2px solid #C9C7D1;color:#3B3A45">Livres &amp; BD</span>
+        <span style="font-size:15px;font-weight:500;padding:10px 16px;border:2px solid #C9C7D1;color:#3B3A45">Jeux</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+      <div style="font-size:15px;color:#3B3A45">{{compteur}}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+        <label style="font-size:14px;font-weight:600;color:#3B3A45;display:flex;align-items:center;gap:8px">Trier par
+          <select style="font:inherit;font-size:15px;padding:8px 10px;border:2px solid #14131A;background:#FFFFFF;color:#14131A">
+            <option>Plus récentes</option><option>Titre (A à Z)</option><option>Plus citées</option>
+          </select>
+        </label>
+        <div style="display:flex" role="group" aria-label="Affichage">
+          <button type="button" onClick="{{ versListe }}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid #14131A;background:{{fondListe}};color:{{texteListe}};cursor:pointer">Liste</button>
+          <button type="button" onClick="{{ versCartes }}" style="font:inherit;font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;border:2px solid #14131A;border-left:none;background:{{fondCartes}};color:{{texteCartes}};cursor:pointer">Cartes</button>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{ modeListe }}" hint-placeholder-val="{{ true }}">
+      <div style="border:2px solid #14131A">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;padding:10px 18px;background:#14131A;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">
+          <span style="flex:1 1 320px">Œuvre</span><span style="flex:0 0 110px">Type</span><span style="flex:0 0 190px">Qui</span><span style="flex:0 0 130px">Épisode</span>
+        </div>
+        <sc-for list="{{fiches}}" as="f" hint-placeholder-count="8">
+          <sc-if value="{{ f.visible }}" hint-placeholder-val="{{ true }}">
+            <a href="Episode.dc.html" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 18px;border-top:1px solid #E4E2EA;text-decoration:none;color:#14131A">
+              <span style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column"><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;line-height:1.2">{{f.titre}}</span><span style="font-size:13px;color:#3B3A45">{{f.meta}}</span></span>
+              <span style="flex:0 0 110px"><span style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:3px 7px">{{f.type}}</span></span>
+              <span style="flex:0 0 190px;font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 6px"><sc-for list="{{f.quis}}" as="q" hint-placeholder-count="2"><span style="color:{{q.couleur}}">{{q.nom}}{{q.sep}}</span></sc-for></span>
+              <span style="flex:0 0 130px;font-size:14px;color:#3B3A45">{{f.episode}}</span>
+            </a>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ modeCartes }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+        <sc-for list="{{fiches}}" as="f" hint-placeholder-count="6">
+          <sc-if value="{{ f.visible }}" hint-placeholder-val="{{ true }}">
+            <article style="border:2px solid #14131A;padding:22px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px">{{f.type}}</span>
+                <span style="font-size:13px;color:#3B3A45">{{f.episode}}</span>
+              </div>
+              <h3 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;line-height:1.15">{{f.titre}}</h3>
+              <div style="font-size:14px;color:#3B3A45">{{f.meta}}</div>
+              <p style="margin:0;font-size:15px;line-height:1.5">« {{f.citation}} »</p>
+              <div style="margin-top:auto;padding-top:8px;border-top:1px solid #E4E2EA;font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 6px"><sc-for list="{{f.quis}}" as="q" hint-placeholder-count="2"><span style="color:{{q.couleur}}">{{q.nom}}{{q.sep}}</span></sc-for></div>
+            </article>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <nav aria-label="Pagination" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding-top:8px">
+      <span style="padding:10px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #C9C7D1;color:#3B3A45">← Précédent</span>
+      <span style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;background:#14131A;color:#FFFFFF;font-weight:600">1</span>
+      <a href="Main.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">2</a>
+      <a href="Main.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">3</a>
+      <span style="padding:10px 6px">…</span>
+      <a href="Main.dc.html" style="padding:10px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none">10</a>
+      <a href="Main.dc.html" style="padding:10px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid #14131A;text-decoration:none;font-weight:600">Suivant →</a>
+    </nav>
+    <div style="text-align:center;font-size:13px;color:#3B3A45;padding-bottom:40px">25 recommandations par page</div>
+  </section>
+
+  <footer style="margin-top:auto;padding:28px 48px;border-top:2px solid #14131A;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:#3B3A45;line-height:1.5">
+    <span>Projet personnel, non commercial. Aucune transcription n'est publiée : seulement des titres, des résumés et de courtes citations.</span>
+    <span>Données sur les films et séries : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { qui: 'Tous', vue: 'liste' }; }
+  renderVals() {
+    const couleurs = { Etienne: '#2447D6', Camille: '#B3125B', 'Clément': '#0B7A5B', 'Etienne & Clément': '#14131A' };
+    const data = [
+      { titre: 'A Knight of the Seven Kingdoms', type: 'Série', meta: '2026 · univers de Game of Thrones', citation: "c'est presque de la cosy fantasy", qui: 'Clément', episode: 'Bonus #3' },
+      { titre: 'Je suis une fille sans histoire', type: 'Livre', meta: 'Alice Zeniter · 2021', citation: 'Je vous conseille ce livre d\u2019Alice Zeniter.', qui: 'Camille', episode: 'Bonus #3' },
+      { titre: 'Age of Love', type: 'Musique', meta: 'Bruno Sanchioni & Pino d\u2019Angiò', citation: "ça n'a plus d'intérêt de décrire un truc que je peux simplement vous faire écouter", qui: 'Etienne', episode: 'Bonus #3' },
+      { titre: 'Aline', type: 'Film', meta: 'Valérie Lemercier · 2021', citation: "j'adore qu'il existe en fait", qui: 'Camille', episode: 'Bonus #38' },
+      { titre: 'Kanto Tactics', type: 'Jeu vidéo', meta: 'jeu de fans', citation: "Kanto comme l'île, je crois que c'est le nom de l'île sur laquelle il y a Sacha au début.", qui: 'Clément', episode: 'Bonus #38' },
+      { titre: 'Torchon', type: 'Podcast', meta: 'Léa Bory', citation: "C'est vraiment une réunion de tête d'ampoule.", qui: 'Camille', episode: 'Bonus #38' },
+      { titre: 'Sleep No More', type: 'Spectacle', meta: 'cité dans 2 épisodes', citation: 'citation à venir', qui: 'Camille', episode: 'Bonus #23' },
+      { titre: 'Poulet de Feu', type: 'Spectacle', meta: 'cité dans 2 épisodes', citation: "Son stand-up est excellent.", qui: 'Camille', episode: 'Bonus #42' },
+      { titre: 'Backrooms', type: 'Film', meta: 'recommandé par deux personnes', citation: 'citation à venir', qui: 'Etienne & Clément', episode: 'Bonus #23' }
+    ];
+    const choix = this.state.qui;
+    const fiches = data.map((d) => ({ ...d, quis: d.qui.split(' & ').map((nom, i, t) => ({ nom, couleur: couleurs[nom], sep: i < t.length - 1 ? ' &' : '' })), visible: choix === 'Tous' || d.qui.indexOf(choix) >= 0 }));
+    const n = fiches.filter((f) => f.visible).length;
+    const personnes = ['Tous', 'Etienne', 'Camille', 'Clément'].map((nom) => {
+      const actif = nom === choix;
+      const c = nom === 'Tous' ? '#14131A' : couleurs[nom];
+      return { nom, bord: c, fond: actif ? c : '#FFFFFF', texte: actif ? '#FFFFFF' : c, choisir: () => this.setState({ qui: nom }) };
+    });
+    const liste = this.state.vue === 'liste';
+    const unes = [
+      { date: '30 novembre 2026', titre: 'Bonus #42 : Festins, Di Meo & Motz', resume: '3 recommandations : Poulet de Feu, Festin by Sarah, Burgers Cooler Sessions…' },
+      { date: '23 novembre 2026', titre: 'Bonus #41 : Mascarade, Lovecraft & impro', resume: '4 recommandations, dont Mascarade.' },
+      { date: '16 novembre 2026', titre: 'Bonus #40 : Shyamalan, parmesan & vraie vie', resume: '3 recommandations, dont La Vraie Vie.' }
+    ];
+    return { fiches, personnes, unes, modeListe: liste, modeCartes: !liste,
+      fondListe: liste ? '#14131A' : '#FFFFFF', texteListe: liste ? '#FFFFFF' : '#14131A',
+      fondCartes: liste ? '#FFFFFF' : '#14131A', texteCartes: liste ? '#14131A' : '#FFFFFF',
+      versListe: () => this.setState({ vue: 'liste' }), versCartes: () => this.setState({ vue: 'cartes' }),
+      compteur: '244 recommandations · 235 œuvres · page 1 sur 10 (la maquette en montre ' + n + ')' };
+  }
+}
+</script>
+</body>
+</html>
