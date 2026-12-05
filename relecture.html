@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>300% Plaisir — Relecture</title>
+<style>
+:root{--ink:#14131A;--gris:#3B3A45;--ligne:#C9C7D1;--fond:#F6F5F9;--jaune:#FFD23F;--vert:#0B7A5B;--rose:#B3125B;--bleu:#2447D6}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--fond)}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:14px 32px;background:var(--ink);color:#fff}
+header b{background:var(--jaune);color:var(--ink);padding:3px 9px;margin-right:10px}
+.layout{display:flex;flex-wrap:wrap;gap:28px;padding:28px 32px;align-items:flex-start}
+aside{flex:0 0 260px;display:flex;flex-direction:column;gap:14px}
+.boite{background:#fff;border:2px solid var(--ink);padding:16px}
+.gros{font-size:40px;font-weight:700;line-height:1}
+.barre{height:10px;background:#E4E2EA;margin:8px 0}.barre i{display:block;height:10px;background:var(--vert)}
+.filtre{display:block;width:100%;text-align:left;font:inherit;padding:10px;min-height:44px;background:#fff;border:0;border-bottom:1px solid var(--ligne);cursor:pointer}
+.filtre[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+main{flex:1 1 620px;min-width:0;display:flex;flex-direction:column;gap:18px}
+article{background:#fff;border:2px solid var(--ink);border-left:10px solid var(--jaune);padding:18px;display:flex;flex-direction:column;gap:10px}
+article.fait{opacity:.55;border-left-color:var(--vert)}
+.rang{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:14px;color:var(--gris)}
+.motif{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:var(--jaune);padding:3px 8px;margin-right:6px}
+.titre{font-size:22px;font-weight:700}
+blockquote{margin:0;padding-left:14px;border-left:3px solid var(--ligne);color:var(--gris);line-height:1.5}
+.lecteur{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--fond);border:2px solid var(--ink);padding:8px 12px}
+.lecteur .piste{flex:1 1 160px;height:8px;background:#E4E2EA}.lecteur .piste i{display:block;height:8px;width:0;background:var(--bleu)}
+button,input,select{font:inherit}
+button{min-height:44px;padding:0 16px;font-weight:600;border:2px solid var(--ink);background:#fff;cursor:pointer}
+button.p{background:var(--ink);color:#fff}button.ok{background:var(--vert);border-color:var(--vert);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+.vol{display:flex;align-items:center;gap:8px}.vol input{width:110px;min-height:44px}.vol-n{min-width:40px}
+.sugg{display:flex;flex-direction:column;gap:4px}
+.sugg label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.corr{display:none;flex-wrap:wrap;gap:10px}.corr.on{display:flex}
+.corr label{display:flex;flex-direction:column;font-size:13px;color:var(--gris);gap:3px;flex:1 1 200px}
+.corr input,.corr select{min-height:40px;padding:6px 8px;border:2px solid var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.etat{margin-left:auto;font-weight:600}
+.petit{font-size:13px;color:var(--gris)}
+</style>
+</head>
+<body>
+<header><div><b>300%</b><strong>Outil de relecture</strong> <span class="petit" style="color:#fff;border:1px solid #fff;padding:2px 8px;margin-left:8px">Privé · local</span></div><span id="progression" aria-live="polite"></span></header>
+<div class="layout">
+<aside>
+  <div class="boite"><div class="gros" id="reste">…</div><div id="reste-txt" class="petit">cas à traiter</div><div class="barre"><i id="barre"></i></div><div id="fait-txt" class="petit"></div></div>
+  <div class="boite" id="filtres" role="group" aria-label="Filtres"></div>
+  <p class="petit">Chaque extrait joue de 10 s avant à 20 s après l'instant où le titre est dit, depuis l'audio téléchargé chez toi. Les décisions sont enregistrées dans data/relecture/decisions.json.</p>
+</aside>
+<main id="liste" aria-live="polite"></main>
+</div>
+<script>
+const KINDS=["film","serie","musique","livre","bd","jeu_video","podcast","spectacle","produit","autre"];
+const FILTRES=["Tous à traiter","Depage par le createur","A relire","Titre douteux","Avis negatif","Oubli probable","Sans source","Suppressions (agent)","Auto-traités (agent)","Déjà traités"];
+let cas=[],dec={},filtre=FILTRES[0],audio=null,courant=null;
+let volume=parseFloat(localStorage.getItem("volume_relecture"));if(!(volume>=0&&volume<=1))volume=0.2; // 20 % par défaut
+function regler(v){volume=v;if(audio)audio.volume=v;localStorage.setItem("volume_relecture",v);
+  document.querySelectorAll(".volume").forEach(s=>s.value=Math.round(v*100));
+  document.querySelectorAll(".vol-n").forEach(s=>s.textContent=Math.round(v*100)+" %");}
+const $=s=>document.querySelector(s);
+// verdict de l'agent -> décision (même format que les décisions humaines)
+function agentVersDec(a){return {action:a.action==="supprimer"?"ecarter":a.action==="garder"?"valider":"corriger",titre_fr:a.titre,titre_original:a.titre_original||a.titre,createur:a.createur,annee:a.annee,kind:a.kind,avis:a.avis,note:"",ref:"agent"}}
+const humain=c=>dec[c.id];
+const auto=c=>!dec[c.id]&&c.agent&&c.agent.confiance==="haute";
+const eff=c=>humain(c)||(auto(c)?{...agentVersDec(c.agent),auto:true}:null);
+const mmss=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const libelle=m=>({"Depage par le createur":"Départagé par l'artiste / le créateur","A relire":"À relire","Avis negatif":"Avis négatif"}[m]||m);
+
+async function charger(){const r=await (await fetch("/api/cas")).json();cas=r.cas;dec=r.decisions;rendre();}
+async function enregistrer(id,corps){
+  const r=await fetch("/api/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,...corps})});
+  if(!r.ok){alert("Échec de l'enregistrement");return}
+  if(corps.action==="annuler")delete dec[id];else dec[id]=corps;
+  rendre();
+}
+// Suppression proposée par l'agent (toute confiance) : mise de côté, pas à traiter maintenant
+const supprAgent=c=>!humain(c)&&c.agent&&c.agent.action==="supprimer";
+// Un cas « à traiter » = ni décidé par toi, ni par l'agent (confiance haute), ni suppression proposée, ni oubli, ni « sans source » seul
+const aTraiter=c=>!eff(c)&&!supprAgent(c)&&c.type!=="oubli"&&c.motifs.some(m=>m!=="Sans source");
+function visibleAvec(f,c){
+  if(f==="Déjà traités")return !!humain(c);
+  if(f==="Suppressions (agent)")return supprAgent(c);
+  if(f==="Auto-traités (agent)")return auto(c)&&!supprAgent(c);
+  if(f==="Tous à traiter")return aTraiter(c);
+  if(humain(c)||auto(c)||supprAgent(c))return false;
+  return c.motifs.includes(f);
+}
+const visible=c=>visibleAvec(filtre,c);
+function rendre(){
+  const aFaire=cas.filter(aTraiter).length,nHum=cas.filter(humain).length,nAuto=cas.filter(auto).length,nSup=cas.filter(supprAgent).length;
+  $("#reste").textContent=aFaire;$("#reste-txt").textContent="cas à trancher par toi";
+  $("#fait-txt").textContent=nHum+" tranchés par toi · "+nAuto+" auto (confiance haute) · "+nSup+" suppressions proposées · mis de côté : oublis et « sans source »";
+  const part=nHum+aFaire?100*nHum/(nHum+aFaire):0;$("#barre").style.width=part+"%";
+  $("#progression").textContent=nHum+" tranchés · "+aFaire+" restants";
+  $("#filtres").innerHTML='<div style="font-weight:700;margin-bottom:6px">Filtrer</div>'+FILTRES.map(f=>{
+    const n=cas.filter(c=>visibleAvec(f,c)).length;
+    return `<button class="filtre" aria-pressed="${f===filtre}" data-f="${esc(f)}">${esc(libelle(f))} (${n})</button>`}).join("");
+  document.querySelectorAll(".filtre").forEach(b=>b.onclick=()=>{filtre=b.dataset.f;rendre()});
+  const vis=cas.filter(visible).slice(0,40);
+  $("#liste").innerHTML=vis.length?vis.map(carte).join(""):'<div class="boite">Rien à afficher dans cette vue.</div>';
+  vis.forEach(brancher);
+  if(cas.filter(visible).length>40)$("#liste").insertAdjacentHTML("beforeend",'<p class="petit">40 premiers cas affichés ; traite-les pour voir la suite.</p>');
+}
+function carte(c){
+  const d=eff(c),ag=c.agent;
+  const sug=(c.suggestions||[]).map((s,i)=>`<label><input type="radio" name="s-${esc(c.id)}" value="${i}" ${i===0&&c.statut!=="inconnu"?"checked":""}> ${esc(s.titre)} ${s.annee?"("+esc(s.annee)+")":""} <span class="petit">${esc(s.source)} · ${esc(Math.round(s.score))} %</span></label>`).join("");
+  const etat=d?(d.auto?"Auto (agent, confiance haute) · ":"")+({"valider":"Validé","ecarter":"Supprimé","corriger":"Corrigé"}[d.action]+" · "+esc(d.titre_fr||"")):"À décider";
+  return `<article class="${d?"fait":""}" data-id="${esc(c.id)}">
+  <div class="rang"><span>${c.motifs.map(m=>`<span class="motif">${esc(libelle(m))}</span>`).join("")}</span><span>${esc(c.qui||"?")} · à ${mmss(c.t)} (fichier local)</span></div>
+  <div style="font-weight:600">${esc(c.titre_ep||("Épisode "+c.episode))} <span class="petit">· ${esc(c.date_ep)}</span></div>
+  <div><span class="petit">Entendu dans l'épisode :</span> <span class="titre" ${d&&d.action!=="ecarter"?'style="font-size:15px;font-weight:500;text-decoration:line-through;color:var(--gris)"':""}>${esc(c.brut)}</span> <span class="petit">· ${esc(c.kind)}${c.avis?" · "+esc(c.avis):""}${c.createur?" · de "+esc(c.createur):""}${c.annee_dite?" · "+esc(c.annee_dite):""}</span></div>
+  ${d&&d.action!=="ecarter"?`<div style="background:#E8F5F0;border:2px solid var(--vert);padding:10px 12px"><span class="petit">${d.auto?"Décidé par l'agent (confiance haute) :":d.action==="corriger"?"Ta correction :":"Validé :"}</span> <strong style="font-size:20px">${esc(d.titre_fr||c.brut)}</strong>${d.titre_original&&d.titre_original!==d.titre_fr?` <span class="petit">· original : ${esc(d.titre_original)}</span>`:""}${d.createur?" · <em>"+esc(d.createur)+"</em>":""}${d.annee?" ("+esc(d.annee)+")":""} <span class="petit">· ${esc(d.kind||c.kind)} · avis ${esc({"positif":"positif","mitige":"mitigé","negatif":"négatif"}[d.avis]||d.avis||"?")}</span>${d.note?`<div class="petit">Note : ${esc(d.note)}</div>`:""}</div>`:d&&d.action==="ecarter"?`<div class="petit" style="border:2px dashed var(--gris);padding:8px 12px">Supprimée : ne sera pas publiée.</div>`:""}
+  ${!d&&ag?`<div style="background:#EEF1FD;border:2px solid var(--bleu);padding:10px 12px"><span class="petit">Proposition de l'agent · confiance <strong>${esc(ag.confiance)}</strong> :</span> <strong>${ag.action==="supprimer"?"supprimer cette recommandation":esc(ag.titre)}</strong>${ag.createur?" · <em>"+esc(ag.createur)+"</em>":""}${ag.annee?" ("+esc(ag.annee)+(ag.annee_source&&ag.annee_source!=="dite"?", "+esc(ag.annee_source):"")+")":""} <span class="petit">· ${esc(ag.kind)} · avis ${esc(ag.avis)}</span><div class="petit">${esc(ag.raison)}</div><button type="button" class="ok accepter-ag" style="margin-top:6px">Accepter la proposition de l'agent</button></div>`:""}
+  ${!d&&c.propose&&!sug?`<div style="background:#E8F5F0;border:2px solid var(--vert);padding:10px 12px"><span class="petit">Proposé :</span> <strong>${esc(c.propose)}</strong>${c.propose_annee?" ("+esc(c.propose_annee)+")":""}${c.propose_detail?" · "+esc(c.propose_detail):""}${c.depart_par?`<div class="petit">Trouvé grâce à : ${esc(c.depart_par)}</div>`:""}</div>`:""}
+  ${c.quote?`<blockquote>« ${esc(c.quote)} »</blockquote>`:""}
+  ${c.drapeaux&&c.drapeaux.length?`<div class="petit">Alertes : ${c.drapeaux.map(esc).join(", ")}</div>`:""}
+  <div class="lecteur"><button class="p jouer" aria-label="Écouter l'extrait">▶ Écouter l'extrait</button><div class="piste"><i></i></div><span class="petit">${mmss(c.t-10)} → ${mmss(c.t+20)}</span><label class="vol"><span class="petit">Volume</span><input type="range" class="volume" min="0" max="100" step="1" value="${Math.round(volume*100)}" aria-label="Volume"><span class="petit vol-n">${Math.round(volume*100)} %</span></label></div>
+  ${sug?`<div class="petit"><strong>Œuvres trouvées dans la base ${esc((c.suggestions[0]||{}).source||"")}</strong> pour « ${esc(c.brut)} » : coche celle dont il s'agit, puis « Confirmer ». Aucune ne convient ? Choisis « Aucune » (le titre entendu est gardé tel quel) ou supprime la recommandation.</div><div class="sugg" role="radiogroup" aria-label="Propositions">${sug}<label><input type="radio" name="s-${esc(c.id)}" value="-1"> <em>Aucune de ces propositions</em></label></div>`:""}
+  ${(c.annees_texte&&c.annees_texte.length)||(c.suggestions||[]).some(s=>s.annee)?`<div class="petit"><strong>Années possibles :</strong> ${(c.annees_texte||[]).map(a=>`<button type="button" class="chip" data-an="${esc(a.annee)}" title="${esc(a.extrait)}" style="min-height:36px;padding:0 10px;font-weight:600;background:#FFF6D6">${esc(a.annee)} <span class="petit">(dit)</span></button>`).join(" ")} ${[...new Set((c.suggestions||[]).map(s=>s.annee).filter(Boolean))].map(y=>`<button type="button" class="chip" data-an="${esc(y)}" style="min-height:36px;padding:0 10px">${esc(y)}</button>`).join(" ")}<div>${(c.annees_texte||[]).map(a=>`<div>« ${esc(a.extrait)} »</div>`).join("")}</div></div>`:""}
+  <div class="corr"><label>Titre français<input class="t-fr" value="${esc((d&&d.titre_fr)||(ag&&ag.titre)||c.propose||c.brut)}"></label><label>Titre original<input class="t-or" value="${esc((d&&d.titre_original)||(ag&&(ag.titre_original||ag.titre))||c.propose||c.brut)}"></label><label>Artiste / auteur / réalisateur<input class="t-cr" value="${esc((d&&d.createur)||(ag&&ag.createur)||c.createur||"")}"></label><label>Année<input class="t-an" size="5" value="${esc((d&&d.annee)||(ag&&ag.annee)||c.propose_annee||c.annee_dite||"")}"></label><label>Type<select class="t-kind">${KINDS.map(k=>`<option ${k===c.kind?"selected":""}>${k}</option>`).join("")}</select></label><label>Note<input class="t-note"></label></div>
+  <div class="actions" style="margin-top:2px"><label style="display:flex;align-items:center;gap:8px;font-weight:600">Avis exprimé
+    <select class="avis-sel" style="min-height:44px;padding:6px 8px;border:2px solid var(--ink);font-weight:600">${[["positif","Positif (coup de cœur)"],["mitige","Mitigé"],["negatif","Négatif (flop)"]].map(([v,l])=>`<option value="${v}" ${(((d&&d.avis)||(ag&&ag.avis)||c.avis||"positif")===v)?"selected":""}>${l}</option>`).join("")}</select></label>${c.avis&&c.avis!=="positif"&&!d?'<span class="petit" style="color:var(--rose)">classé « '+esc(c.avis)+' » par le modèle : vérifie</span>':""}</div>
+  <div class="actions"><button class="ok valider">${sug||c.propose?"Confirmer la proposition":"Garder tel quel"}</button><button class="ecarter">🗑 Supprimer cette recommandation</button><button class="corriger">Corriger à la main…</button><button class="annuler" ${humain(c)?"":"hidden"}>Annuler la décision</button><span class="etat" style="color:${d?"var(--vert)":"var(--rose)"}">${etat}</span></div>
+  </article>`;
+}
+function brancher(c){
+  const a=document.querySelector(`[data-id="${CSS.escape(c.id)}"]`);if(!a)return;
+  a.querySelector(".jouer").onclick=()=>jouer(c,a);
+  const acc=a.querySelector(".accepter-ag");if(acc)acc.onclick=()=>enregistrer(c.id,agentVersDec(c.agent));
+  a.querySelector(".volume").oninput=e=>regler(e.target.value/100);
+  const corr=a.querySelector(".corr");
+  a.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{corr.classList.add("on");a.querySelector(".corriger").textContent="Enregistrer la correction";a.querySelector(".t-an").value=b.dataset.an;a.querySelector(".t-an").focus()});
+  a.querySelector(".valider").onclick=()=>{
+    const i=a.querySelector('input[type=radio]:checked');const s=i&&+i.value>=0?c.suggestions[+i.value]:i?null:(c.propose?{titre:c.propose,annee:c.propose_annee,source:c.depart_par||"auto"}:null);
+    enregistrer(c.id,{action:"valider",createur:c.createur||null,titre_fr:s?s.titre:c.brut,titre_original:s?s.titre:c.brut,annee:s?s.annee:c.annee_dite,kind:c.kind,avis:a.querySelector(".avis-sel").value,ref:s?s.source:null});};
+  a.querySelector(".ecarter").onclick=()=>enregistrer(c.id,{action:"ecarter",titre_fr:c.brut});
+  a.querySelector(".annuler").onclick=()=>enregistrer(c.id,{action:"annuler"});
+  const bc=a.querySelector(".corriger");
+  bc.onclick=()=>{
+    if(!corr.classList.contains("on")){corr.classList.add("on");bc.textContent="Enregistrer la correction";return}
+    enregistrer(c.id,{action:"corriger",titre_fr:a.querySelector(".t-fr").value.trim(),titre_original:a.querySelector(".t-or").value.trim(),createur:a.querySelector(".t-cr").value.trim(),annee:a.querySelector(".t-an").value.trim(),kind:a.querySelector(".t-kind").value,avis:a.querySelector(".avis-sel").value,note:a.querySelector(".t-note").value.trim()});};
+}
+function jouer(c,carte){
+  if(!audio){audio=new Audio();audio.preload="auto"}
+  audio.volume=volume;
+  const bouton=carte.querySelector(".jouer"),barre=carte.querySelector(".piste i");
+  if(courant===c.id&&!audio.paused){audio.pause();bouton.textContent="▶ Écouter l'extrait";return}
+  document.querySelectorAll(".jouer").forEach(b=>b.textContent="▶ Écouter l'extrait");
+  const debut=Math.max(0,c.t-10),fin=c.t+20;courant=c.id;
+  audio.onloadedmetadata=null;
+  const lancer=()=>{audio.currentTime=debut;audio.play();bouton.textContent="⏸ Pause"};
+  audio.onended=()=>{bouton.textContent="▶ Écouter l'extrait"};
+  audio.ontimeupdate=()=>{barre.style.width=Math.min(100,100*(audio.currentTime-debut)/(fin-debut))+"%";
+    if(audio.currentTime>=fin){audio.pause();bouton.textContent="▶ Écouter l'extrait"}};
+  const src="/audio/"+c.episode+".mp3";
+  if(!audio.src.endsWith(src)){audio.src=src;audio.onloadedmetadata=lancer;audio.load()}else lancer();
+}
+charger();
+</script>
+</body>
+</html>
