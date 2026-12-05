@@ -33,7 +33,7 @@ puis on extrait ses recommandations.
 - **Épisodes longs (hors périmètre)** : titres `NN - …` (ex. `87 - … ft. <invité>`), 1 h environ.
 - **2 mini-zodes au titre atypique (confirmé par le user, DANS le périmètre)** : `Bonus cinéphile ft. Pastor` (17 min) et
   `Bonus ornithophile ft. Adrien Ménielle` (16 min). Pas de `#N` : les repérer par regex `^Bonus \w+ ft\.` ou par liste
-  explicite de guids dans `config.yaml`. Total = **46 mini-zodes**. Attention : ils ont un invité, donc peut-être
+  explicite de guids dans `config.yaml`. Total initial = 46, **réduit à 44 le 2026-12-05** : les 2 bonus à invité (0044, 0109) sont des extraits d'autres émissions, retirés du périmètre par le user (type `invite` dans `ingest.py`, fichiers déplacés dans `data/hors_perimetre/`). Idée pour plus tard : un palmarès des jeux de ces bonus. Attention : ils ont un invité, donc peut-être
   un intervenant de plus et/ou une structure différente (à vérifier à l'écoute avant de les passer dans `segment.py`).
 - **Hors périmètre, courts mais sans recommandations** : `FAQ "300% Boosters"` (19 min) et `300% en approche` (0:21, bande-annonce).
 - **Intros toujours identiques** dans ce flux : bon gabarit pour la détection audio de l'étape 3.
@@ -123,6 +123,16 @@ On le fait sur l'**audio**, qui est plus fiable que le texte pour un jingle.
 - Limite de validation : 4 des 6 pilotes ont servi à calculer les empreintes ; **0090 et 0092 sont les seuls tests
   hors échantillon** (résultats plausibles, à confirmer à l'écoute).
 
+#### Avancement (2026-12-04)
+- Les 46 mini-zodes sont téléchargés, transcrits, découpés, extraits (`qwen3:14b`, 1re passe `extract.py` + 2e passe `affiner.py`)
+  et validés (`valider.py`) : 244 recommandations après fusion des doublons, 170 « sûres » (confiance >= 0,8), 74 à relire.
+- `valider.py` produit `data/validation/review_queue.json` : recommandations douteuses, oublis probables, blocs longs sans
+  reco, alertes de découpage, pubs probables. Le score mesure la cohérence, PAS la justesse du titre (ex. « blend » à 1,0).
+- Le gros modèle `qwen3:30b-a3b` n'a pas fait mieux que le 14b (plus lent, citations moins fidèles) : on reste sur le 14b.
+- Reste à faire : normalisation des titres (TMDB déjà testé OK via `.env` ; MusicBrainz, Open Library, AniList, IGDB),
+  relecture de `echantillon_a_verifier.md` pour mesurer le taux d'erreur réel, écoute des épisodes à découpage douteux.
+- `lot.sh N` enchaîne extraction + 2e passe + validation sur les N prochains épisodes découpés.
+
 ### 4. Extraction des recommandations — `extract.py`
 - LLM local via **Ollama** (API HTTP, `http://localhost:11434`), modèle **`qwen3:14b`** (celui de JB Show ;
   à revalider). Prévoir aussi un backend API Claude pour comparer sur les pilotes.
@@ -139,3 +149,21 @@ On le fait sur l'**audio**, qui est plus fiable que le texte pour un jingle.
     year|null (seulement si dit), why (résumé ≤ 300 car., nos mots), quote (verbatim ≤ 25 mots), t_start}`.
   Garder aussi le recommandeur détecté dans le texte (`speaker_hint`) pour le recouper avec l'étape 3.
 - Sortie : `data/extractions/<modèle>/NNNN.json`, reprenable segment par segment.
+
+#### Liens vers l'audio (2026-12-04)
+- Décision du user : **outil de relecture (privé, local)** = extrait joué directement depuis `data/audio/` (t_titre − 10 s → + 20 s, pas de décalage de pub) ;
+  **site public** = lien vers Acast uniquement, après vérification du départ à un instant donné.
+- Page d'épisode Acast : `https://shows.acast.com/300-plaisir/episodes/<guid>` — aucun paramètre de temps trouvé dans la page.
+- Lecteur intégré `https://embed.acast.com/$/<showId>/<guid>` : pas de paramètre `t=`, mais il implémente **player.js** (postMessage :
+  `setCurrentTime`, `play`, `getCurrentTime`). À tester : iframe + `playerjs` → `setCurrentTime(t_titre + ~65 s - 15 s)`.
+- `valider.py` fournit `t_titre` (instant où le titre est dit, fichier téléchargé) pour 235/244 recos ; le décalage de pubs (~65-95 s) est à ajouter pour le public.
+
+#### Relecture, application, site, export (2026-12-05)
+- **Normalisation** (`normalize.py`) : cascade alias > API > similarité. Pour la musique, l'artiste est cherché dans le texte (« titre de <Nom> ») et MusicBrainz est interrogé avec titre + artiste. Années dites repérées (`annees_texte`).
+- **Relecture** : `relecture.py` + `relecture.html` (serveur local 127.0.0.1:8765, lecteur d'extrait t_titre−10 s → +20 s depuis `data/audio/`, volume 20 % mémorisé, décisions dans `data/relecture/decisions.json`, écriture atomique). Une décision humaine passe toujours avant le reste.
+- **Pré-relecture par agents Claude** (pas par le LLM local) : le 14b local est trop faible pour juger (3 cas sur 7 justes, confiance inutilisable ; `pretraiter.py` conservé comme essai abandonné). `preparer_lots.py` crée des lots de ~25 cas (`data/pretraitement/lots/`), un sous-agent par lot suit `prompts/relecture_agent.md` et écrit `data/pretraitement/agent/lot_NN.json` ; `fusionner_verdicts.py` les fusionne. Calibrage sur 23 cas tranchés à la main : confiance **haute = 6/6 justes** ; moyenne/basse = à relire. Les verdicts haute sont appliqués automatiquement, le reste est proposé dans l'outil.
+- **Application** : `appliquer.py` (sans LLM) -> `data/final/recommandations.json` : humain > agent (haute) > pipeline sans alerte ; le reste « en attente », non publié. `decalage_pub_s: 70` dans `config.yaml`.
+- **Site** : `build_site.py` génère un site statique dans `site/` (gitignoré, **local seulement** tant que les créateurs n'ont pas donné leur accord). Les boutons « ▶ mm:ss » ouvrent la page Acast de l'épisode (pas de lien mp3 direct ; l'heure est approximative, tooltip explicatif). Serveur : `python -m http.server 8010 -d site`.
+- **Export** : `exporter.py` (--plan, --sans-audio, --seulement-audio, --restaurer) -> `dist/` (gitignoré), jamais d'écrasement, `.env` exclu.
+- Chaîne de mise à jour après relecture : `python appliquer.py && python build_site.py`.
+- Reste à faire : trancher ~53 cas (+ 99 moyenne / 27 basse selon filtre), oublis probables (14, sans verdict), suppressions proposées (agent), résumés à reprendre (erreurs de transcription), questions de publication (accord des créateurs).
