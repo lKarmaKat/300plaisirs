@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
-<style>:root{--ink:#F2F0F6;--bg:#14131A;--muted:#B5B3C0;--line:#34323F;--line2:#4A4857;--soft:#24222D;--c1:#8CA6FF;--c2:#FF7FB4;--c3:#3FD9A6;color-scheme:dark}[data-theme=light]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color-scheme:light}[style*="background:#FFD23F"]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color:var(--ink)}
+<style>:root{--ink:#E6E4EC;--bg:#14131A;--muted:#A9A7B5;--line:#34323F;--line2:#4A4857;--soft:#24222D;--c1:#8A9BD6;--c2:#D98BAF;--c3:#6FB89A;--jaune:#6A5718;color-scheme:dark}[data-theme=light]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;--jaune:#FFD23F;color-scheme:light}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--ink)}a:hover{color:var(--c1)}
 </style>
@@ -17,7 +17,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
 <div style="min-height:1240px;box-sizing:border-box;display:flex;flex-direction:column">
   <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid var(--ink)">
     <div style="display:flex;align-items:center;gap:12px">
-      <span style="background:#FFD23F;color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid var(--ink)">300%</span>
+      <span style="background:var(--jaune);color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid var(--ink)">300%</span>
       <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
     </div>
     <nav style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;font-weight:500;font-size:16px">
@@ -62,7 +62,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
         <div style="flex:0 0 150px;display:flex;flex-direction:column;gap:6px">
           <span style="font-size:18px;font-weight:700;color:{{r.couleur}}">{{r.qui}}</span>
           <a href="https://shows.acast.com/300-plaisir/episodes/GUID" target="_blank" rel="noopener" title="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" aria-label="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" style="align-self:flex-start;margin:2px 0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;background:var(--ink);color:var(--bg);text-decoration:none;border:2px solid var(--ink)">▶ {{r.temps}}</a>
-          <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px;align-self:flex-start">{{r.type}}</span>
+          <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--jaune);padding:4px 8px;align-self:flex-start">{{r.type}}</span>
         </div>
         <div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:10px">
           <h3 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;line-height:1.15">{{r.titre}}</h3>

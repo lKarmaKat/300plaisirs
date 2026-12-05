@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
-<style>:root{--ink:#F2F0F6;--bg:#14131A;--muted:#B5B3C0;--line:#34323F;--line2:#4A4857;--soft:#24222D;--c1:#8CA6FF;--c2:#FF7FB4;--c3:#3FD9A6;color-scheme:dark}[data-theme=light]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color-scheme:light}[style*="background:#FFD23F"]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color:var(--ink)}
+<style>:root{--ink:#E6E4EC;--bg:#14131A;--muted:#A9A7B5;--line:#34323F;--line2:#4A4857;--soft:#24222D;--c1:#8A9BD6;--c2:#D98BAF;--c3:#6FB89A;--jaune:#6A5718;color-scheme:dark}[data-theme=light]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;--jaune:#FFD23F;color-scheme:light}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--ink)}a:hover{color:var(--c1)}
 </style>
@@ -17,7 +17,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
 <div style="min-height:1500px;box-sizing:border-box;display:flex;flex-direction:column">
   <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid var(--ink)">
     <div style="display:flex;align-items:center;gap:12px">
-      <span style="background:#FFD23F;color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid var(--ink)">300%</span>
+      <span style="background:var(--jaune);color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid var(--ink)">300%</span>
       <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
     </div>
     <nav style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;font-weight:500;font-size:16px">
@@ -45,7 +45,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
       <sc-for list="{{unes}}" as="u" hint-placeholder-count="3">
-        <a href="Episode-sombre.dc.html" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--ink);padding:20px;text-decoration:none;color:var(--ink);background:#FFD23F">
+        <a href="Episode-sombre.dc.html" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--ink);padding:20px;text-decoration:none;color:var(--ink);background:var(--jaune)">
           <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">{{u.date}}</span>
           <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;line-height:1.2">{{u.titre}}</span>
           <span style="font-size:15px;line-height:1.4">{{u.resume}}</span>
@@ -96,7 +96,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
           <sc-if value="{{ f.visible }}" hint-placeholder-val="{{ true }}">
             <a href="Episode-sombre.dc.html" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)">
               <span style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column"><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;line-height:1.2">{{f.titre}}</span><span style="font-size:13px;color:var(--muted)">{{f.meta}}</span></span>
-              <span style="flex:0 0 110px"><span style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:3px 7px">{{f.type}}</span></span>
+              <span style="flex:0 0 110px"><span style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--jaune);padding:3px 7px">{{f.type}}</span></span>
               <span style="flex:0 0 190px;font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 6px"><sc-for list="{{f.quis}}" as="q" hint-placeholder-count="2"><span style="color:{{q.couleur}}">{{q.nom}}{{q.sep}}</span></sc-for></span>
               <span style="flex:0 0 130px;font-size:14px;color:var(--muted)">{{f.episode}}</span>
             </a>
@@ -110,7 +110,7 @@ a{color:var(--ink)}a:hover{color:var(--c1)}
           <sc-if value="{{ f.visible }}" hint-placeholder-val="{{ true }}">
             <article style="border:2px solid var(--ink);padding:22px;display:flex;flex-direction:column;gap:10px;background:var(--bg)">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:4px 8px">{{f.type}}</span>
+                <span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--jaune);padding:4px 8px">{{f.type}}</span>
                 <span style="font-size:13px;color:var(--muted)">{{f.episode}}</span>
               </div>
               <h3 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;line-height:1.15">{{f.titre}}</h3>
