@@ -13,6 +13,7 @@ Usage :
 import argparse, json, sys
 from pathlib import Path
 import numpy as np, yaml
+from utils import ecrire_json
 
 sys.stdout.reconfigure(encoding="utf-8")
 cfg = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
@@ -158,16 +159,17 @@ def main():
             print(ep, ": déjà fait")
             continue
         segs, intro = decouper(ep)
-        sortie.write_text(json.dumps(segs, ensure_ascii=False, indent=1), encoding="utf-8")
         motifs = revue(segs, ep)
         if motifs:
             file_rev[ep] = motifs
         else:
             file_rev.pop(ep, None)
+        ecrire_json(rq, file_rev, indent=1)  # file de revue d'abord, puis segments : un arrêt ne perd rien
+        ecrire_json(sortie, segs, indent=1)
         print(f"{ep} (intro jusqu'à {intro:.0f}s) :", " | ".join(
             f"{s['t_start']:.0f}-{s['t_end']:.0f} {s['speaker']}({s['speaker_conf']})" for s in segs),
             "  ⚠ " + "; ".join(motifs) if motifs else "")
-    rq.write_text(json.dumps(file_rev, ensure_ascii=False, indent=1), encoding="utf-8")
+    ecrire_json(rq, file_rev, indent=1)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import yaml
+from utils import ecrire_json
 
 
 def ajouter_dll_cuda():
@@ -87,10 +88,10 @@ def main():
                        "p": round(w.probability, 3)} for w in (s.words or [])],
         } for s in segs]
         duree = time.time() - t0
-        sortie.write_text(json.dumps({
+        ecrire_json(sortie, {
             "episode": i, "model": "large-v3", "prompt": prompt, "segments": segments,
             "timing": {"audio_s": round(info.duration, 1), "calcul_s": round(duree, 1)},
-        }, ensure_ascii=False), encoding="utf-8")
+        })
         print(f"{i} : {len(segments)} segments, {info.duration:.0f}s d'audio en {duree:.0f}s")
 
 

@@ -34,7 +34,7 @@ def duree_en_secondes(texte) -> int:
 
 
 def classer(titre: str, cfg: dict) -> tuple[str, int | None]:
-    """Retourne (type, numéro de bonus) ; type in minizode | long | autre."""
+    """Retourne (type, numéro de bonus) ; type in minizode | invite | long | autre."""
     mz = cfg["minizode"]
     if any(re.search(p, titre) for p in mz["exclus"]):
         return "autre", None
@@ -42,7 +42,7 @@ def classer(titre: str, cfg: dict) -> tuple[str, int | None]:
     if m:
         return "minizode", int(m.group(1))
     if re.search(mz["titre_invite"], titre):
-        return "minizode", None
+        return "invite", None  # bonus avec invité : extraits d'autres émissions, hors périmètre
     if re.match(r"\d+\s*-", titre):
         return "long", None
     return "autre", None

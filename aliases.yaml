@@ -1,0 +1,7 @@
+# Décisions manuelles de normalisation. Elles priment sur tout et s'appliquent à tous les épisodes.
+# Clé = titre brut tel qu'extrait (casse et accents ignorés).
+# Exemple :
+#   "Night of the Seven Kingdoms": {canonique: "A Knight of the Seven Kingdoms", kind: serie}
+# Pour écarter un faux positif :
+#   "blend": {exclure: true}
+alias: {}

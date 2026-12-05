@@ -9,6 +9,7 @@ intervenants:
 # Repérage des mini-zodes dans le flux (regex sur le titre)
 minizode:
   titre_bonus: '^300% Bonus #(\d+)'
+  # Bonus avec invité (jeux, extraits d'autres émissions) : HORS périmètre (décision du user, 2026-12-05)
   titre_invite: '^Bonus \w+ ft\.'
   # Exclus : courts mais sans recommandations (FAQ, bande-annonce)
   exclus: ['^FAQ ', '^300% en approche']
@@ -35,3 +36,24 @@ segment:
     Clément:  {'0050': [60, 260], '0122': [60, 380], '0134': [330, 630], '0124': [90, 355]}
     Etienne:  {'0050': [270, 720], '0122': [710, 1085], '0134': [640, 1045], '0124': [630, 1250]}
     Camille:  {'0050': [730, 975], '0122': [390, 700], '0134': [95, 325], '0124': [365, 615]}
+
+# Étape 4 — extraction (LLM local)
+extract:
+  ollama_url: http://localhost:11434
+  modele: qwen3:14b
+  num_ctx: 16384        # explicite : le défaut d'Ollama tronque sans prévenir
+  num_predict: 4096
+  temperature: 0.2
+  timeout_s: 600
+  segment_long_s: 150   # au-delà : un appel par segment ; en dessous : fusion en bloc de discussion
+
+# Étape 6 — normalisation des titres
+normalize:
+  seuil_resolu: 92        # score de similarité >= : titre résolu
+  seuil_probable: 75      # entre les deux : à relire ; en dessous : inconnu
+  user_agent: "podcast-index/1.0 (projet personnel non commercial)"
+  pause_musicbrainz_s: 1.1
+
+# Publication (liens vers Acast : temps affiché = instant du titre dans notre fichier + décalage des pubs, ~65-95 s mesuré)
+publication:
+  decalage_pub_s: 70
