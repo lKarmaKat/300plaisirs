@@ -9,6 +9,8 @@ import html, json, re, shutil, sys, unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import theme
+
 sys.stdout.reconfigure(encoding="utf-8")
 DATA = Path("data")
 OUT = Path("site")
@@ -71,21 +73,21 @@ def bouton_ecouter(guid: str, t: str, extra: str = "") -> str:
 def page(titre: str, corps: str, actif: str, prefixe: str = "", pied: str = FOOT_A, script: str = "") -> str:
     def lien(href, nom, cle_):
         return f'<a href="{prefixe}{href}"{" style=\"font-weight:600\" aria-current=\"page\"" if actif == cle_ else ""}>{nom}</a>'
-    return f"""<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return theme.variabiliser(f"""<!doctype html>
+<html lang="fr"><head>{theme.SCRIPT_TETE}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>300% Plaisir — {e(titre)}</title>
 <link rel="stylesheet" href="{FONTS}">
 <style>body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#14131A;background:#FFFFFF}}a{{color:#14131A}}a:hover{{color:#2447D6}}
-:focus-visible{{outline:3px solid #2447D6;outline-offset:2px}}.sr{{position:absolute;left:-9999px}}</style></head><body>
+:focus-visible{{outline:3px solid #2447D6;outline-offset:2px}}.sr{{position:absolute;left:-9999px}}@@CSS_THEME@@</style></head><body>
 <div style="min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column">
 <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid #14131A">
 <a href="{prefixe}index.html" style="display:flex;align-items:center;gap:12px;text-decoration:none">
 <span style="background:#FFD23F;color:#14131A;{SG};font-size:22px;padding:4px 10px;border:2px solid #14131A">300%</span>
 <span style="{SG};font-size:22px">Plaisir · l'index</span></a>
-<nav style="display:flex;flex-wrap:wrap;gap:28px;font-weight:500;font-size:16px">{lien('index.html', 'Recommandations', 'reco')}{lien('episodes.html', 'Épisodes', 'ep')}{lien('personne/camille.html', 'Les trois', 'pers')}{lien('a-propos.html', 'À propos', 'apropos')}</nav></header>
+<nav style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;font-weight:500;font-size:16px">{lien('index.html', 'Recommandations', 'reco')}{lien('episodes.html', 'Épisodes', 'ep')}{lien('personne/camille.html', 'Les trois', 'pers')}{lien('a-propos.html', 'À propos', 'apropos')}{theme.BOUTON.format(texte='☾ Sombre')}</nav></header>
 {corps}
 <footer style="margin-top:auto;padding:28px 48px;border-top:2px solid #14131A;display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:#3B3A45;line-height:1.5"><span>{pied}</span><span>{FOOT_TMDB}</span></footer>
-</div>{script}</body></html>"""
+</div>{script}{theme.SCRIPT_BOUTON}</body></html>""").replace("@@CSS_THEME@@", theme.css())
 
 
 def js_json(obj) -> str:
@@ -399,4 +401,5 @@ def main():
           f"{sum(1 for r in recs if r['avis'] == 'negatif')} flops (pages personne).")
 
 
-main()
+if __name__ == "__main__":
+    main()

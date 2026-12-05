@@ -174,3 +174,14 @@ On le fait sur l'**audio**, qui est plus fiable que le texte pour un jingle.
 - **Avant de toucher au site** : relire les fichiers de `maquettes/` ; **après** : comparer le rendu aux maquettes avant de le présenter.
 - **Toute modification du site demandée par le user = modifier d'abord les maquettes** (fichiers `maquettes/` puis republier l'artefact), puis le site. Jamais l'un sans l'autre.
 - Écarts connus et assumés : voir `maquettes/ECARTS.md` (à tenir à jour).
+
+#### Thème sombre (2026-12-05)
+- `theme.py` = palette claire/sombre unique (variables CSS) pour le site principal, le site v2 et les maquettes sombres. `python maquettes/generer_sombre.py` régénère `maquettes/*-sombre.dc.html` (4 écrans publics) depuis les maquettes claires : **toute modif de maquette = relancer ce script**, puis republier l'artefact (fichiers sous `project/`). Détails : `maquettes/ECARTS.md`.
+
+### v2 Haiku — test à côté (2026-12-05), dossier `v2_claude/`
+- Fork indépendant : lit `data/transcripts` et `data/segments` en lecture seule, écrit uniquement dans `v2_claude/`. Le pipeline qwen/relecture et `site/` ne sont pas touchés.
+- Modèle `claude-haiku-5-5` via l'API (clé `ANTHROPIC_API_KEY` dans `.env`, jamais dans le chat). `extraire.py` : plan sans `--run`, plafond de sécurité 1 €, coûts dans `v2_claude/data/couts.json`. 4 passes par épisode (`oeuvres`, `negatifs`, `sujets`, `unique`), prompts dans `v2_claude/prompts/`.
+- `fusionner.py` (fusion des 3 passes + votes) -> `comparer.py` (compare à `data/relecture/decisions.json`, page `comparaison.html` à trancher) -> `construire.py` (`v2_claude/data/final.json`, `deformations.md`, `a_relire.md`) -> `v2_claude/build_site.py` (réutilise `build_site.py`, donc les maquettes) -> `v2_claude/site/` (`python -m http.server 8011 -d v2_claude/site`).
+- Résultat : 44 mini-zodes, 176 appels, **0,43 €** ; 200 recommandations publiables (16 flops), 36 titres déformés listés, 32 œuvres douteuses et 88 sujets sans œuvre écartés du site. Sur 21 décisions manuelles : 3 passes retrouvent 18, passe unique 15.
+- Citation gardée seulement si retrouvée mot pour mot dans la transcription. Les sujets (coups de gueule, anecdotes) ne sont pas affichés (pas de place dans les maquettes).
+- Épisodes longs (1 h 20-1 h 30, avec invité, jeux et jingles) : piste non lancée. Idée : détection audio des jingles + découpage Haiku en séquences + passe par jeu + classification globale ; test d'abord sur 3 épisodes dont l'utilisateur connaît les jeux. Cache de prompt (transcription en premier) intéressant surtout pour ces longs épisodes (~25-30 % d'économie).

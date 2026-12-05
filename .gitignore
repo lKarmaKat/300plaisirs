@@ -7,3 +7,7 @@ __pycache__/
 dist/
 # Site généré : ne pas publier avant accord des créateurs
 site/
+# v2 Haiku : rapports générés (extraits de transcriptions)
+v2_claude/comparaison.html
+v2_claude/deformations.md
+v2_claude/a_relire.md

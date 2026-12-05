@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>300% Plaisir — Camille (sombre)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>:root{--ink:#F2F0F6;--bg:#14131A;--muted:#B5B3C0;--line:#34323F;--line2:#4A4857;--soft:#24222D;--c1:#8CA6FF;--c2:#FF7FB4;--c3:#3FD9A6;color-scheme:dark}[data-theme=light]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color-scheme:light}[style*="background:#FFD23F"]{--ink:#14131A;--bg:#FFFFFF;--muted:#3B3A45;--line:#E4E2EA;--line2:#C9C7D1;--soft:#F2F0F6;--c1:#2447D6;--c2:#B3125B;--c3:#0B7A5B;color:var(--ink)}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--ink)}a:hover{color:var(--c1)}
+</style>
+</helmet>
+<div style="min-height:1300px;box-sizing:border-box;display:flex;flex-direction:column">
+  <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 48px;border-bottom:2px solid var(--ink)">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="background:#FFD23F;color:var(--ink);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;padding:4px 10px;border:2px solid var(--ink)">300%</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Plaisir · l'index</span>
+    </div>
+    <nav style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;font-weight:500;font-size:16px">
+      <a href="Main-sombre.dc.html">Recommandations</a>
+      <a href="Episodes-sombre.dc.html">Épisodes</a>
+      <a href="Personne-sombre.dc.html" style="font-weight:600">Les trois</a>
+      <a href="Main-sombre.dc.html">À propos</a>
+    <button type="button" id="theme" aria-label="Changer de thème clair ou sombre" style="font:inherit;font-weight:600;font-size:15px;padding:8px 14px;min-height:44px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer">☀ Clair</button></nav>
+  </header>
+
+  <section style="padding:40px 48px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <a href="Personne-sombre.dc.html" style="font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid var(--c1);color:var(--c1);text-decoration:none">Etienne</a>
+      <a href="Personne-sombre.dc.html" style="font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid var(--c2);background:var(--c2);color:var(--bg);text-decoration:none">Camille</a>
+      <a href="Personne-sombre.dc.html" style="font-weight:600;font-size:15px;padding:8px 16px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:2px solid var(--c3);color:var(--c3);text-decoration:none">Clément</a>
+    </div>
+    <h1 style="margin:8px 0 0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:72px;line-height:1;color:var(--c2)">Camille</h1>
+    <p style="margin:0;font-size:20px;line-height:1.5;color:var(--muted);max-width:720px">53 recommandations repérées dans les mini-zodes : surtout des spectacles et des podcasts, puis des films et des livres.</p>
+  </section>
+
+  <section style="padding:16px 48px 8px;max-width:1184px;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Ce qu'elle recommande le plus</h2>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="flex:0 0 110px;font-size:15px;font-weight:500">{{t.nom}}</span>
+          <div style="flex:1 1 auto;min-width:0;background:var(--soft);height:22px"><div style="width:{{t.largeur}};height:22px;background:var(--c2)"></div></div>
+          <span style="flex:0 0 28px;text-align:right;font-size:15px;font-weight:600">{{t.n}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:32px 48px 56px;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+    <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px">Ses coups de cœur</h2>
+      <sc-for list="{{coeurs}}" as="c" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;gap:6px;border:2px solid var(--ink);padding:18px 20px;color:var(--ink)">
+          <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#FFD23F;padding:3px 8px">{{c.type}}</span><span style="font-size:13px;color:var(--muted)">{{c.episode}}</span></div>
+          <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;line-height:1.2">{{c.titre}}</span>
+          <span style="font-size:15px;color:var(--muted)">« {{c.citation}} »</span>
+          <a href="https://shows.acast.com/300-plaisir/episodes/GUID" target="_blank" rel="noopener" title="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" aria-label="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;background:var(--ink);color:var(--bg);text-decoration:none;border:2px solid var(--ink)">▶ {{c.temps}}</a>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px;background:#FFD23F;border:2px solid var(--ink);padding:28px">
+      <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px">Le palmarès des flops</h2>
+      <p style="margin:0;font-size:15px;line-height:1.5">Ce que Camille n'a pas aimé du tout. Dans ses propres mots.</p>
+      <sc-for list="{{flops}}" as="f" hint-placeholder-count="4">
+        <div style="display:flex;gap:16px;align-items:flex-start;background:var(--bg);border:2px solid var(--ink);padding:16px 18px">
+          <span style="flex:0 0 36px;height:36px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;background:var(--ink);color:var(--bg)">{{f.rang}}</span>
+          <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;line-height:1.2">{{f.titre}}</span>
+            <span style="font-size:15px;line-height:1.45">« {{f.citation}} »</span>
+            <span style="font-size:13px;color:var(--muted)">{{f.type}} · {{f.episode}}</span>
+            <a href="https://shows.acast.com/300-plaisir/episodes/GUID" target="_blank" rel="noopener" title="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" aria-label="Écouter l'extrait sur Acast (le timestamp est approximatif : vous pouvez avoir à reculer d'1 minute pour trouver l'extrait)" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-size:15px;font-weight:700;background:var(--ink);color:var(--bg);text-decoration:none;border:2px solid var(--ink)">▶ {{f.temps}}</a>
+          </div>
+        </div>
+      </sc-for>
+      <p style="margin:0;font-size:13px;line-height:1.5">Les avis négatifs sont relus avant d'apparaître ici.</p>
+    </div>
+  </section>
+
+  <footer style="margin-top:auto;padding:28px 48px;border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px 32px;font-size:13px;color:var(--muted);line-height:1.5">
+    <span>Résumés écrits par nos soins. Citations de 25 mots maximum. Aucune transcription n'est publiée.</span>
+    <span>Données sur les films et séries : TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const brut = [['Spectacles', 12], ['Podcasts', 12], ['Films', 9], ['Livres', 6], ['Séries', 3], ['Jeux vidéo', 2]];
+    const types = brut.map(([nom, n]) => ({ nom, n, largeur: Math.round((n / 12) * 100) + '%' }));
+    const coeurs = [
+      { type: 'Livre', titre: 'Je suis une fille sans histoire', citation: 'Je vous conseille ce livre d’Alice Zeniter.', episode: 'Bonus #3', temps: '12:35' },
+      { type: 'Film', titre: 'Aline', citation: "j'adore qu'il existe en fait", episode: 'Bonus #38', temps: '3:10' },
+      { type: 'Podcast', titre: 'Torchon', citation: "C'est vraiment une réunion de tête d'ampoule.", episode: 'Bonus #38', temps: '7:45' },
+      { type: 'Spectacle', titre: 'Sleep No More', citation: 'extrait de la maquette : citation à venir', episode: 'Bonus #23', temps: '19:05' }
+    ];
+    const flops = [
+      { rang: 1, titre: 'Valeurs sentimentales', citation: "c'est vraiment nul à chier", type: 'Film', episode: 'Bonus #2' , temps: '1:50' },
+      { rang: 2, titre: 'Une bataille après l’autre', citation: "j'ai trouvé ça soporifique", type: 'Film', episode: 'Bonus #2' , temps: '2:30' },
+      { rang: 3, titre: 'Send Help', citation: "Tout est grossier, j'ai trouvé ça choquant.", type: 'Film', episode: 'Bonus #13' , temps: '8:20' },
+      { rang: 4, titre: 'Miko', citation: 'je les trouve dégueux', type: 'Glace', episode: 'Bonus #23' , temps: '14:40' }
+    ];
+    return { types, coeurs, flops };
+  }
+}
+</script>
+</body>
+</html>
